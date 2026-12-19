@@ -1,0 +1,41 @@
+# Zallet config for the cash-to-ZEC terminal (testnet, hackathon MVP).
+# Generated from 'zallet example-config' (0.1.0-beta.5); only non-default values are set.
+
+[builder]
+[builder.limits]
+
+[consensus]
+network = "test"
+
+[database]
+[external]
+
+[features]
+as_of_version = "0.1.0-beta.5"
+[features.deprecated]
+[features.experimental]
+
+[indexer]
+# Zebra JSON-RPC inside the 'zcash' Docker network (cookie auth disabled on Zebra).
+validator_address = "zebra-testnet:18232"
+
+[indexer.read_state_service]
+grpc_address = "zebra-testnet:8230"
+# zebra-testnet-cache volume, mounted read-only.
+zebra_state_path = "/zebra-state"
+
+[keystore]
+# Testnet-only wallet with worthless TAZ: allow addresses without the interactive backup confirmation.
+require_backup = false
+[note_management]
+
+[rpc]
+# Bound on all interfaces inside the container; Docker publishes it ONLY on 127.0.0.1:28232 of the host.
+bind = ["0.0.0.0:28232"]
+allow_insecure_remote_bind = true
+
+[[rpc.auth]]
+user = "terminal"
+password = "CHANGE_ME"   # тот же пароль, что в rpc.env
+
+[sync]

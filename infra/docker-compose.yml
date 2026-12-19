@@ -1,0 +1,15 @@
+# PostgreSQL для backend. Zebra и zallet запускаются отдельно (см. README.md).
+services:
+  postgres:
+    image: postgres:16
+    container_name: terminal-postgres
+    environment:
+      POSTGRES_DB: terminal
+      POSTGRES_USER: terminal
+      POSTGRES_PASSWORD: terminal
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - terminal-pg:/var/lib/postgresql/data
+volumes:
+  terminal-pg:

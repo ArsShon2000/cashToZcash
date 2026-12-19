@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash → ZEC · состояние терминала</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --text:#e9ecf1; --muted:#9aa3b2; --gold:#f4b728; --ok:#3ecf8e; --warn:#f5a524; --bad:#ef5b5b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:1040px; margin:0 auto; padding:28px 20px 48px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  h1 { font-size:22px; margin:0; font-weight:650; } h1 span { color:var(--gold); }
+  .sub { color:var(--muted); font-size:13px; }
+  .flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
+  .step { padding:6px 12px; border-radius:8px; border:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .step.live { border-color:var(--ok); color:var(--text); }
+  .step.soon { border-style:dashed; }
+  .arrow { color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card h2 { font-size:16px; margin:0 0 2px; font-weight:650; display:flex; align-items:center; gap:10px; }
+  .card .what { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  .chip { font-size:12px; padding:2px 10px; border-radius:999px; font-weight:600; }
+  .chip.ok { background:rgba(62,207,142,.15); color:var(--ok); }
+  .chip.warn { background:rgba(245,165,36,.15); color:var(--warn); }
+  .chip.bad { background:rgba(239,91,91,.15); color:var(--bad); }
+  .big { font-size:30px; font-weight:700; letter-spacing:-.5px; }
+  .bar { height:10px; background:#232833; border-radius:999px; overflow:hidden; margin:8px 0 6px; }
+  .bar > i { display:block; height:100%; width:0; background:var(--gold); border-radius:999px; transition:width .6s; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13px; margin-top:10px; }
+  .kv b { color:var(--muted); font-weight:500; }
+  .explain { margin-top:12px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px; }
+  .addr { display:flex; gap:18px; align-items:center; }
+  #qr { background:#fff; padding:8px; border-radius:8px; line-height:0; flex:none; }
+  #qr img { width:148px; height:148px; image-rendering:pixelated; }
+  code.ua { display:block; word-break:break-all; font-size:12px; color:var(--text); background:#11141a; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  button { margin-top:8px; background:var(--gold); color:#1a1300; border:0; border-radius:8px; padding:7px 14px; font-weight:650; cursor:pointer; }
+  .full { grid-column:1 / -1; }
+  a { color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cash → <span>ZEC</span> · состояние терминала</h1>
+    <div class="sub">Zcash testnet · обновлено <span id="updated">—</span></div>
+  </header>
+
+  <div class="flow" aria-label="Как связаны части">
+    <span class="step soon">React-киоск</span><span class="arrow">→</span>
+    <span class="step soon">Java-бэкенд</span><span class="arrow">→</span>
+    <span class="step" id="flow-wallet">Кошелёк zallet</span><span class="arrow">→</span>
+    <span class="step" id="flow-node">Нода Zebra</span><span class="arrow">→</span>
+    <span class="step live">Сеть Zcash testnet</span>
+    <span class="sub" style="margin-left:auto">пунктир — ещё не написано</span>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Нода Zebra <span class="chip" id="node-chip">…</span></h2>
+      <p class="what">Скачивает и проверяет все блоки сети. Без неё кошелёк ничего не знает о сети.</p>
+      <div class="big" id="node-pct">—</div>
+      <div class="bar"><i id="node-bar"></i></div>
+      <div class="sub" id="node-line">—</div>
+      <div class="kv">
+        <b>Блоков у ноды</b><span id="node-h">—</span>
+        <b>Блоков в сети</b><span id="net-h">—</span>
+        <b>Скорость</b><span id="node-rate">считаю…</span>
+        <b>Осталось примерно</b><span id="node-eta">—</span>
+        <b>Подключено узлов</b><span id="node-peers">—</span>
+        <b>Версия</b><span id="node-ver">—</span>
+      </div>
+      <div class="explain">«Синхронизация» — нода догоняет сеть с первого блока. Когда дойдёт до 100%, статус станет «Готово».</div>
+    </section>
+
+    <section class="card">
+      <h2>Кошелёк терминала (zallet) <span class="chip" id="wallet-chip">…</span></h2>
+      <p class="what">Хранит ключи и ZEC банкомата. Отсюда Java будет отправлять ZEC клиентам.</p>
+      <div class="big" id="wallet-bal">—</div>
+      <div class="sub" id="wallet-bal-note">баланс</div>
+      <div class="bar"><i id="wallet-bar"></i></div>
+      <div class="sub" id="wallet-line">—</div>
+      <div class="kv">
+        <b>Просканировано</b><span id="wallet-h">—</span>
+        <b>Аккаунт</b><span id="acc-name">—</span>
+      </div>
+      <div class="explain">Кошелёк идёт следом за нодой и ищет в блоках свои транзакции. Баланс и отправка заработают, когда он догонит сеть.</div>
+    </section>
+
+    <section class="card full">
+      <h2>Адрес терминала</h2>
+      <p class="what">Сюда нужно прислать тестовые TAZ (из faucet или от организаторов) — из них терминал будет платить клиентам.</p>
+      <div class="addr">
+        <div id="qr"></div>
+        <div style="min-width:0;flex:1">
+          <code class="ua" id="ua">—</code>
+          <button id="copy" type="button">Скопировать адрес</button>
+          <div class="sub" style="margin-top:8px">Unified-адрес: в нём Orchard, Sapling и прозрачный получатель. Сеть testnet — это не настоящие деньги.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="sub" style="margin-top:18px">Высота сети берётся с <a href="https://testnet.zcashexplorer.app" target="_blank" rel="noopener">testnet.zcashexplorer.app</a>. Данные ноды и кошелька — с этого компьютера (127.0.0.1).</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('ru-RU'));
+const samples = [];
+let lastAddr = null;
+
+function chip(el, cls, text) { el.className = 'chip ' + cls; el.textContent = text; }
+function eta(blocksLeft, perMin) {
+  if (!perMin || perMin <= 0 || blocksLeft == null) return '—';
+  const min = blocksLeft / perMin;
+  if (min < 1) return 'меньше минуты';
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return (h ? h + ' ч ' : '') + m + ' мин';
+}
+function balanceText(b) {
+  if (b == null) return null;
+  if (typeof b === 'number' || typeof b === 'string') return b + ' TAZ';
+  const total = ['total', 'spendable', 'balance'].map((k) => b[k]).find((v) => v != null);
+  return total != null ? total + ' TAZ' : JSON.stringify(b);
+}
+
+async function tick() {
+  let s;
+  try { s = await (await fetch('/api/status', { cache: 'no-store' })).json(); }
+  catch (e) {
+    chip($('node-chip'), 'bad', 'нет связи с дашбордом');
+    chip($('wallet-chip'), 'bad', 'нет связи с дашбордом');
+    $('node-line').textContent = location.protocol === 'file:'
+      ? 'Страница открыта как файл. Откройте http://127.0.0.1:8090 (сервер: node tools/dashboard/server.js).'
+      : 'Сервер дашборда не отвечает. Запустите: node tools/dashboard/server.js';
+    return;
+  }
+  $('updated').textContent = new Date(s.time).toLocaleTimeString('ru-RU');
+  const net = s.network.height || (s.node && s.node.estimatedHeight);
+  $('net-h').textContent = fmt(net) + (s.network.height ? '' : ' (оценка ноды)');
+
+  // Node
+  if (!s.node.online) {
+    chip($('node-chip'), 'bad', 'не запущена'); $('flow-node').className = 'step';
+    $('node-line').textContent = 'Нода не отвечает: ' + s.node.error;
+  } else {
+    const h = s.node.height, pct = net ? Math.min(100, (100 * h) / net) : 0;
+    samples.push({ t: Date.now(), h }); while (samples.length > 30) samples.shift();
+    const a = samples[0], b = samples[samples.length - 1];
+    const perMin = b.t > a.t ? ((b.h - a.h) / (b.t - a.t)) * 60000 : 0;
+    const done = net && net - h <= 2;
+    chip($('node-chip'), done ? 'ok' : 'warn', done ? 'Готово' : 'Синхронизация');
+    $('flow-node').className = 'step live';
+    $('node-pct').textContent = pct.toFixed(pct < 10 ? 2 : 1) + '%';
+    $('node-bar').style.width = pct + '%';
+    $('node-line').textContent = done ? 'Нода догнала сеть' : 'Догоняет сеть: осталось ' + fmt(net - h) + ' блоков';
+    $('node-h').textContent = fmt(h);
+    $('node-rate').textContent = perMin ? fmt(Math.round(perMin)) + ' блоков/мин' : 'считаю…';
+    $('node-eta').textContent = done ? '—' : eta(net - h, perMin);
+    $('node-peers').textContent = fmt(s.node.peers);
+    $('node-ver').textContent = (s.node.version || '').replace(/\//g, '') || '—';
+  }
+
+  // Wallet
+  if (!s.wallet.online) {
+    chip($('wallet-chip'), 'bad', 'не запущен'); $('flow-wallet').className = 'step';
+    $('wallet-line').textContent = 'Кошелёк не отвечает: ' + s.wallet.error;
+  } else {
+    const wt = s.wallet.walletTip, pct = net ? Math.min(100, (100 * wt) / net) : 0;
+    const synced = net && net - wt <= 2;
+    chip($('wallet-chip'), synced ? 'ok' : 'warn', synced ? 'Готов' : 'Догоняет ноду');
+    $('flow-wallet').className = 'step live';
+    $('wallet-bar').style.width = pct + '%';
+    $('wallet-line').textContent = pct.toFixed(2) + '% сети';
+    $('wallet-h').textContent = fmt(wt) + ' из ' + fmt(net);
+    const bt = balanceText(s.wallet.balance);
+    $('wallet-bal').textContent = bt || '—';
+    $('wallet-bal-note').textContent = bt ? 'баланс терминала' : 'баланс появится после синхронизации';
+  }
+
+  // Account
+  if (s.account) {
+    $('acc-name').textContent = s.account.name;
+    if (s.account.address && s.account.address !== lastAddr) {
+      lastAddr = s.account.address;
+      $('ua').textContent = lastAddr;
+      if (window.qrcode) {
+        const q = qrcode(0, 'L'); q.addData(lastAddr.toUpperCase(), 'Alphanumeric'); q.make();
+        $('qr').innerHTML = q.createImgTag(3, 0);
+      } else { $('qr').textContent = 'QR недоступен офлайн'; }
+    }
+  }
+}
+$('copy').onclick = () => { if (lastAddr) navigator.clipboard.writeText(lastAddr).then(() => { $('copy').textContent = 'Скопировано'; setTimeout(() => ($('copy').textContent = 'Скопировать адрес'), 1500); }); };
+tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>

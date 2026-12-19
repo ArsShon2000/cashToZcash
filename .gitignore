@@ -1,0 +1,29 @@
+# Секреты: никогда не коммитить
+infra/zallet/rpc.env
+infra/zallet/zallet.toml
+*.env
+!*.env.example
+*.age
+*mnemonic*
+
+# Java
+backend/target/
+*.class
+.gradle/
+build/
+
+# Node / React
+node_modules/
+dist/
+.vite/
+
+# C++
+cim-service/build/
+cmake-build-*/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

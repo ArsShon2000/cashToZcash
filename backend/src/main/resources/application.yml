@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: terminal-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/terminal}
+    username: ${DB_USER:terminal}
+    password: ${DB_PASSWORD:terminal}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+
+terminal:
+  cash:
+    mode: mock            # mock | cim
+    cim-url: ws://127.0.0.1:5846/xfs4iot/v1.0
+  wallet:
+    mode: mock            # mock | rpc
+    rpc-url: ${ZALLET_RPC_URL:http://127.0.0.1:28232}
+    rpc-user: ${ZALLET_RPC_USER:terminal}
+    rpc-password: ${ZALLET_RPC_PASSWORD:}
+    account-uuid: ${ZALLET_ACCOUNT_UUID:}
+  rate:
+    fee-percent: 3
+    max-amount-kzt: 50000
