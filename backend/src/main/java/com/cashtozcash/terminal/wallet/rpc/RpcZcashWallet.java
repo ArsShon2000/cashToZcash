@@ -25,12 +25,19 @@ public class RpcZcashWallet implements ZcashWallet {
     private static final int MIN_CONF = 1;
 
     private final ZalletRpcClient rpc;
-    private final String accountUuid;
+    private final String configuredUuid;
+    private final String accountName;
+    private volatile String resolvedUuid;
     private final String fundSource;
 
-    public RpcZcashWallet(ZalletRpcClient rpc, String accountUuid, String fundSource) {
+    /**
+     * @param accountUuid UUID аккаунта zallet; если пусто — аккаунт ищется по {@code accountName} при первом обращении
+     *                    (UUID меняется при восстановлении кошелька, имя — нет)
+     */
+    public RpcZcashWallet(ZalletRpcClient rpc, String accountUuid, String accountName, String fundSource) {
         this.rpc = rpc;
-        this.accountUuid = accountUuid;
+        this.configuredUuid = accountUuid == null || accountUuid.isBlank() ? null : accountUuid.trim();
+        this.accountName = accountName;
         this.fundSource = fundSource;
     }
 
@@ -57,7 +64,7 @@ public class RpcZcashWallet implements ZcashWallet {
 
     @Override
     public long spendableBalanceZatoshi() {
-        JsonNode result = withSyncCheck(() -> rpc.call("z_getbalanceforaccount", accountUuid, MIN_CONF));
+        JsonNode result = withSyncCheck(() -> rpc.call("z_getbalanceforaccount", account(), MIN_CONF));
         return sumPools(result);
     }
 
@@ -79,12 +86,31 @@ public class RpcZcashWallet implements ZcashWallet {
         String privacyPolicy = transparent ? "AllowRevealedRecipients" : "AllowRevealedAmounts";
 
         JsonNode result = withSyncCheck(() ->
-                rpc.call("z_sendfromaccount", accountUuid, fundSource, List.of(recipient), MIN_CONF, privacyPolicy));
+                rpc.call("z_sendfromaccount", account(), fundSource, List.of(recipient), MIN_CONF, privacyPolicy));
         String txid = result.isTextual() ? result.asText() : result.path("txid").asText(null);
         if (txid == null || txid.isBlank()) {
             throw new ZalletRpcException(0, "z_sendfromaccount returned no txid: " + result);
         }
         return txid;
+    }
+
+    /** UUID аккаунта: из конфига или найденный по имени через z_listaccounts (кэшируется). */
+    public String account() {
+        if (configuredUuid != null) {
+            return configuredUuid;
+        }
+        String uuid = resolvedUuid;
+        if (uuid != null) {
+            return uuid;
+        }
+        JsonNode accounts = rpc.call("z_listaccounts");
+        for (JsonNode a : accounts) {
+            if (accountName.equals(a.path("name").asText())) {
+                resolvedUuid = a.path("account_uuid").asText();
+                return resolvedUuid;
+            }
+        }
+        throw new WalletNotReadyException("в кошельке нет аккаунта «" + accountName + "» (его ещё не восстановили?)");
     }
 
     static boolean isTransparent(String address) {

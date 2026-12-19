@@ -63,9 +63,11 @@ ZEC отправляются только из `CASH_COMMITTED`; переход 
 | `dev` | H2 в памяти | mock | разработка без ничего; тестовый перевод с дашборда |
 | `dev,zallet` | H2 в памяти | **настоящий zallet** | проверка с живым кошельком |
 | `dev,cim` | H2 в памяти | mock | **настоящий купюроприёмник** (C++ cim-service на 127.0.0.1:5846) |
+| `dev,cim,zallet` | H2 в памяти | **настоящий zallet** | всё настоящее: купюроприёмник Арса + кошелёк (IntelliJ: **Backend (cim + zallet)**) |
 | *(пусто)* | PostgreSQL (Docker, порт 5433) | mock | проверка с настоящей базой |
 | `zallet` | PostgreSQL (Docker, порт 5433) | **настоящий zallet** | как на демо |
 
+Аккаунт кошелька ищется по имени `terminal` (`terminal.wallet.account-name`), UUID задавать не нужно — он меняется при восстановлении кошелька.
 Профиль `zallet` сам читает пароль RPC из `../infra/zallet/rpc.env`, поэтому запускать нужно из папки `backend/`
 (в IntelliJ: **Working directory** = `…/cashToZcash/backend`). Вписывать пароль в IntelliJ не нужно.
 

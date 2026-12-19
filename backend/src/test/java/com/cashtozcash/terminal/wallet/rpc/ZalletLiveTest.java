@@ -20,11 +20,10 @@ import org.junit.jupiter.api.Test;
  * Проверки против настоящего zallet на этом компьютере. Ничего не отправляют.
  *
  * <p>Настройки берутся из переменных окружения, а если их нет — из {@code infra/zallet/rpc.env}
- * (файл в .gitignore). Ни того, ни другого нет — тесты пропускаются.
+ * (файл в .gitignore). Ни того, ни другого нет или zallet не запущен — тесты пропускаются.
  */
 class ZalletLiveTest {
 
-    static final String DEFAULT_ACCOUNT = "fdbe363b-2893-4c05-a9a8-2df82611b1b5";
 
     static final String TERMINAL_UA = RpcZcashWalletTest.UA;
     static final String FAUCET_UA = "utest1pmslle44wr0egglc2ec6dxglu6k3qmca2xkrmpcfr8hl5kqpkt9mwxy5lu00qut7xke3sudxtckm5l0x7f2yk3403peep4hppykhh5jn";
@@ -42,7 +41,12 @@ class ZalletLiveTest {
                 cfg.getOrDefault("ZALLET_RPC_URL", "http://127.0.0.1:28232"),
                 cfg.getOrDefault("ZALLET_RPC_USER", "terminal"),
                 password, Duration.ofSeconds(30), new ObjectMapper());
-        wallet = new RpcZcashWallet(rpc, cfg.getOrDefault("ZALLET_ACCOUNT_UUID", DEFAULT_ACCOUNT), "orchard");
+        wallet = new RpcZcashWallet(rpc, cfg.get("ZALLET_ACCOUNT_UUID"), "terminal", "orchard");
+        try {
+            rpc.call("getwalletstatus");
+        } catch (ZalletRpcException e) {
+            Assumptions.assumeTrue(false, "zallet is not reachable — live tests skipped: " + e.getMessage());
+        }
     }
 
     /** rpc.env (если найден), поверх — переменные окружения. */
