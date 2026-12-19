@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2 } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { subscribeTx, type Tx } from './api'
 import { zec } from './address'
 import { format } from '../shared/format'
@@ -77,8 +78,9 @@ export function ResultScreen({ tx: initial, onFinish }: { tx: Tx; onFinish: () =
     <section className="kiosk-right kiosk-facts-side">
       {done && tx.explorerUrl
         ? <div className="kiosk-explorer">
-            <p>Транзакция в обозревателе testnet</p>
-            <a href={tx.explorerUrl} target="_blank" rel="noreferrer"><ExternalLink size={18}/> Открыть</a>
+            <div className="kiosk-qr"><QRCodeSVG value={tx.explorerUrl} size={188} level="M" marginSize={2}/></div>
+            <p>Отсканируйте, чтобы открыть транзакцию</p>
+            <a href={tx.explorerUrl} target="_blank" rel="noreferrer"><ExternalLink size={18}/> Открыть здесь</a>
             <p className="kiosk-slot-sub">Перевод появится в обозревателе, когда попадёт в блок (~75 с).</p>
           </div>
         : <div className="kiosk-placeholder">
