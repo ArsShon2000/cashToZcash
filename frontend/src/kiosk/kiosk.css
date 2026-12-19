@@ -88,3 +88,27 @@ body:has(.kiosk) { background: #e9ece6; }
 .kiosk-pult-side { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 16px 16px 0; }
 .kiosk-pult-title { margin: 0 0 10px; color: #a7ed9d; font-size: 14px; }
 .kiosk-pult { flex: 1; width: 100%; min-height: 540px; border: 0; border-radius: 16px 16px 0 0; background: #f6f7f4; }
+.kiosk-kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0 0 18px; font-size: 16px; }
+.kiosk-kv dt { color: #4a5c5d; font-weight: 500; }
+.kiosk-kv dd { margin: 0; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.kiosk-kv code { font: 600 15px ui-monospace, Consolas, monospace; }
+.kiosk-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1.5px solid #e3e8e2; padding-top: 16px; }
+.kiosk-total span { color: #4a5c5d; }
+.kiosk-total strong { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.kiosk .kiosk-wide { flex: 1.6; }
+.kiosk-facts-side { flex-direction: column; align-items: stretch; justify-content: center; padding: 32px; gap: 22px; }
+.kiosk-notice { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: 14px; background: #fdf3dc; color: #7a4d09; font-size: 16px; }
+.kiosk-notice svg { flex: none; margin-top: 2px; }
+.kiosk-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; color: #d4dfdf; font-size: 16px; font-weight: 500; }
+.kiosk-facts li { display: flex; gap: 12px; align-items: flex-start; }
+.kiosk-facts svg { flex: none; color: #a7ed9d; margin-top: 2px; }
+.kiosk-badge { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 16px; }
+.kiosk-badge-ok { background: #e3f6df; color: #186449; }
+.kiosk-badge-wait { background: #eef1ec; color: #4a5c5d; }
+.kiosk-badge-bad { background: #fdecea; color: #9b2c22; }
+.kiosk-spin { animation: kiosk-rotate 1s linear infinite; }
+@keyframes kiosk-rotate { to { transform: rotate(360deg); } }
+.kiosk .kiosk-icon { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1.5px solid #cfd7d0; background: #fff; color: #182728; }
+.kiosk-explorer { text-align: center; color: #fff; display: grid; justify-items: center; gap: 12px; }
+.kiosk-explorer p { margin: 0; font-size: 17px; }
+.kiosk-explorer a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 14px; background: #a7ed9d; color: #182728; text-decoration: none; }
