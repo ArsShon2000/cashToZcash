@@ -46,8 +46,10 @@ export function PanelApp() {
       <FaultButton fault="fake" disabled={!ready} onClick={() => send({action:'fake'})} />
       <FaultButton fault="jam" disabled={!ready} onClick={() => send({action:'jam'})} />
     </div>
-    {local && <a href="/"><ArrowLeft size={15}/> Вернуться к терминалу</a>}
-    {local && <a href="/admin" target="cim-admin">Управление приёмом <ExternalLink size={15}/></a>}
+    {local && !embedded && <a href="/"><ArrowLeft size={15}/> Вернуться к терминалу</a>}
+    {local && !embedded && <a href="/admin" target="cim-admin">Управление приёмом <ExternalLink size={15}/></a>}
   </main>
 }
 
+/** Пульт встроен в экран киоска (iframe) — ссылки на навигацию там не нужны. */
+const embedded = window.self !== window.top

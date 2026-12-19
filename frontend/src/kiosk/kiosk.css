@@ -85,11 +85,6 @@ body:has(.kiosk) { background: #e9ece6; }
 @keyframes kiosk-nudge { 50% { transform: translateY(8px); } }
 .kiosk-slot-title { margin: 8px 0 0; color: #fff; font-size: 17px; }
 .kiosk-slot-sub { margin: 0; color: #bbcaca; font-size: 15px; font-weight: 500; }
-.kiosk-demo {
-  margin-top: 18px; width: min(340px, 100%); padding: 14px; border-radius: 16px;
-  border: 1.5px dashed #415354; background: #0f1f20;
-}
-.kiosk-demo-title { margin: 0 0 10px; color: #a7ed9d; font-size: 14px; text-align: left; }
-.kiosk .kiosk-demo-link { width: 100%; height: 46px; border-radius: 12px; border: 0; background: #e3f6df; color: #182728; font-size: 16px; }
-.kiosk .kiosk-demo-link:hover { filter: brightness(1.06); }
-.kiosk-demo-hint { margin: 10px 0 0; color: #8fa3a3; font-size: 12px; font-weight: 500; text-align: left; }
+.kiosk-pult-side { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 16px 16px 0; }
+.kiosk-pult-title { margin: 0 0 10px; color: #a7ed9d; font-size: 14px; }
+.kiosk-pult { flex: 1; width: 100%; min-height: 540px; border: 0; border-radius: 16px 16px 0 0; background: #f6f7f4; }

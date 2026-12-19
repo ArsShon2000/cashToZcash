@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowBigDown, ArrowRight, Banknote, ExternalLink, RotateCcw, ShieldCheck, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowBigDown, ArrowRight, Banknote, RotateCcw, ShieldCheck, Wallet } from 'lucide-react'
 import { cancelTx, getRate, subscribeTx, type Tx } from './api'
 import { shortAddress, zec } from './address'
 import { format, local, notes as denominations } from '../shared/format'
@@ -102,23 +102,21 @@ export function CashScreen({ tx, onDone, onCancelled }: {
       </div>
     </section>
 
-    <section className="kiosk-right kiosk-slot-side">
-      <div className="kiosk-slot" aria-hidden="true"/>
-      <ArrowBigDown className="kiosk-slot-arrow" size={40}/>
-      <Banknote size={40} color="#bbcaca"/>
-      <p className="kiosk-slot-title">Купюроприёмник ниже экрана</p>
-      <p className="kiosk-slot-sub">
-        {denominations.map(format).join(' · ')} ₸
-        {limit && <><br/>до {format(limit)} ₸ за операцию</>}
-      </p>
-      {local && <div className="kiosk-demo">
-        <p className="kiosk-demo-title">Демо: купюры вставляются на пульте</p>
-        <button className="kiosk-demo-link" onClick={() => window.open('/panel', 'cim-panel', 'width=520,height=820')}>
-          <ExternalLink size={18}/> Открыть пульт
-        </button>
-        <p className="kiosk-demo-hint">Пульт откроется в отдельном окне — киоск останется на экране.</p>
-      </div>}
-    </section>
+    {local
+      ? <section className="kiosk-right kiosk-pult-side">
+          <p className="kiosk-pult-title">Демо: купюроприёмник (пульт Арса)</p>
+          <iframe className="kiosk-pult" src="/panel" title="Пульт купюроприёмника"/>
+        </section>
+      : <section className="kiosk-right kiosk-slot-side">
+          <div className="kiosk-slot" aria-hidden="true"/>
+          <ArrowBigDown className="kiosk-slot-arrow" size={40}/>
+          <Banknote size={40} color="#bbcaca"/>
+          <p className="kiosk-slot-title">Купюроприёмник ниже экрана</p>
+          <p className="kiosk-slot-sub">
+            {denominations.map(format).join(' · ')} ₸
+            {limit && <><br/>до {format(limit)} ₸ за операцию</>}
+          </p>
+        </section>}
   </div>
 }
 
