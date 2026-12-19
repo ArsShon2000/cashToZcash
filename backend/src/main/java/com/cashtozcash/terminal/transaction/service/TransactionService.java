@@ -10,6 +10,7 @@ import com.cashtozcash.terminal.cash.CashAcceptor;
 import com.cashtozcash.terminal.cash.CashDeviceException;
 import com.cashtozcash.terminal.cash.CashEventListener;
 import com.cashtozcash.terminal.common.ApiException;
+import com.cashtozcash.terminal.rate.Quote;
 import com.cashtozcash.terminal.rate.RateService;
 import com.cashtozcash.terminal.transaction.domain.TxState;
 import com.cashtozcash.terminal.transaction.persistence.TransactionEntity;
@@ -133,10 +134,17 @@ public class TransactionService implements CashEventListener {
             record(tx, ACCEPTING, "AMOUNT_MISMATCH", Map.of("countedKzt", tx.getAmountKzt(), "depositedKzt", deposited));
             tx.setAmountKzt(deposited);
         }
-        long zatoshi = rates.toZatoshi(tx.getAmountKzt());
-        tx.lockPayout(rates.kztPerZec(), zatoshi);
-        transition(tx, CASH_COMMITTED, "CASH_COMMITTED", Map.of(
-                "amountKzt", tx.getAmountKzt(), "amountZec", RateService.zec(zatoshi), "kztPerZec", rates.kztPerZec()));
+        Quote q = rates.quote(tx.getAmountKzt());
+        tx.lockPayout(q);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("amountKzt", q.amountKzt());
+        p.put("feePercent", q.feePercent());
+        p.put("feeKzt", q.feeKzt());
+        p.put("netKzt", q.netKzt());
+        p.put("kztPerZec", q.rate().kztPerZec());
+        p.put("rateSource", q.rate().source());
+        p.put("amountZec", q.amountZec());
+        transition(tx, CASH_COMMITTED, "CASH_COMMITTED", p);
         payoutExecutor.execute(() -> payout(id));
         return get(id);
     }
@@ -159,9 +167,9 @@ public class TransactionService implements CashEventListener {
         return events.findByTransactionIdOrderByIdAsc(id);
     }
 
-    /** Сколько ZEC клиент получит за текущую сумму — для экрана «Вставьте купюры». */
+    /** Сколько ZEC клиент получит за текущую сумму (за вычетом комиссии) — для экрана «Вставьте купюры». */
     public String quoteZec(int amountKzt) {
-        return RateService.zec(rates.toZatoshi(amountKzt));
+        return rates.quote(amountKzt).amountZec();
     }
 
     // ------------------------------------------------------------------ cash events (поток купюроприёмника)
@@ -179,7 +187,9 @@ public class TransactionService implements CashEventListener {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("denomination", denominationKzt);
         p.put("totalKzt", tx.getAmountKzt());
-        p.put("quoteZec", quoteZec(tx.getAmountKzt()));
+        Quote q = rates.quote(tx.getAmountKzt());
+        p.put("quoteZec", q.amountZec());
+        p.put("feeKzt", q.feeKzt());
         record(tx, ACCEPTING, "NOTE_ACCEPTED", p);
         if (tx.getAmountKzt() > rates.maxAmountKzt()) {
             record(tx, ACCEPTING, "LIMIT_EXCEEDED", Map.of("maxAmountKzt", rates.maxAmountKzt(), "totalKzt", tx.getAmountKzt()));

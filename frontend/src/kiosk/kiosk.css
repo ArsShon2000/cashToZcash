@@ -112,3 +112,4 @@ body:has(.kiosk) { background: #e9ece6; }
 .kiosk-explorer { text-align: center; color: #fff; display: grid; justify-items: center; gap: 12px; }
 .kiosk-explorer p { margin: 0; font-size: 17px; }
 .kiosk-explorer a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 14px; background: #a7ed9d; color: #182728; text-decoration: none; }
+.kiosk-src { margin-left: 6px; font-size: 13px; font-weight: 500; color: #7a8c8d; }

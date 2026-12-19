@@ -30,8 +30,12 @@ terminal:
     fund-source: orchard  # пул, из которого платит терминал
     send-timeout: 120s
   rate:
-    kzt-per-zec: 150000   # ВРЕМЕННО: фиксированный условный курс, без комиссии
+    source: live          # live — рыночный курс (CoinGecko, запасной Binance×Нацбанк); fixed — только kzt-per-zec
+    kzt-per-zec: 300000   # фиксированный курс: в режиме fixed и когда нет интернета
+    fee-percent: 3        # комиссия терминала, % от внесённой суммы
     max-amount-kzt: 50000 # лимит одной операции
+    refresh: 60s
+    max-age: 30m
   payout:
     async: true           # выдача ZEC в отдельном потоке; в тестах false
 

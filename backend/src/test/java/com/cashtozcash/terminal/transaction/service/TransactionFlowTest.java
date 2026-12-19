@@ -62,9 +62,11 @@ class TransactionFlowTest {
 
         assertThat(done.getState()).isEqualTo(TxState.COMPLETED);
         assertThat(done.getAmountKzt()).isEqualTo(7000);
-        assertThat(done.getAmountZatoshi()).isEqualTo(4_666_666L);   // 7 000 ₸ по 150 000 ₸/ZEC
+        assertThat(done.getFeeKzt()).isEqualTo(210);                 // комиссия 3 %
+        assertThat(done.getAmountZatoshi()).isEqualTo(4_526_666L);   // (7 000 − 210) ₸ по 150 000 ₸/ZEC
+        assertThat(done.getRateSource()).isEqualTo("fixed");
         assertThat(done.getTxid()).matches("[0-9a-f]{64}");
-        verify(wallet, times(1)).send(eq(UA), eq(4_666_666L), anyString());
+        verify(wallet, times(1)).send(eq(UA), eq(4_526_666L), anyString());
         assertThat(types(id)).containsExactly("CREATED", "CASH_IN_STARTED", "NOTE_ACCEPTED", "NOTE_REJECTED",
                 "NOTE_ACCEPTED", "CASH_COMMITTED", "SENDING", "DONE");
 

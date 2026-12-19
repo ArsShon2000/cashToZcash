@@ -16,13 +16,14 @@ export function CashScreen({ tx, onDone, onCancelled }: {
   const [flash, setFlash] = useState<string | null>(null)
   const [deviceError, setDeviceError] = useState<string | null>(null)
   const [limit, setLimit] = useState<number | null>(null)
+  const [fee, setFee] = useState<number | null>(null)
   const [overLimit, setOverLimit] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const flashTimer = useRef<number>()
 
   useEffect(() => {
-    getRate().then(r => setLimit(r.maxAmountKzt)).catch(() => {})
+    getRate().then(r => { setLimit(r.maxAmountKzt); setFee(r.feePercent) }).catch(() => {})
     return subscribeTx(tx.id,
       snap => { setAmountKzt(snap.amountKzt); setQuote(snap.amountZec) },
       e => {
@@ -75,7 +76,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
 
       <p className="kiosk-label">Внесено</p>
       <p className="kiosk-amount" aria-live="polite">{format(amountKzt)} ₸</p>
-      <p className="kiosk-quote">≈ {zec(quote)} ZEC</p>
+      <p className="kiosk-quote">≈ {zec(quote)} ZEC{fee ? <span className="kiosk-src"> с учётом комиссии {format(fee)}%</span> : null}</p>
 
       {accepted.length > 0 && <div className="kiosk-notes" aria-label="Принятые купюры">
         {accepted.map((n, i) => <span key={i} className="kiosk-note">{format(n)}</span>)}

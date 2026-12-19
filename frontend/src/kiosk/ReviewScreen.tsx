@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Clock, Eye, EyeOff, Lock, RotateCcw } from 'lucide-react'
-import { cancelTx, confirmTx, getTx, subscribeTx, type Tx } from './api'
+import { AlertTriangle, ArrowLeft, Clock, Eye, EyeOff, Info, Lock, RotateCcw } from 'lucide-react'
+import { cancelTx, confirmTx, getTx, rateSourceName, subscribeTx, type Tx } from './api'
 import { shortAddress, zec } from './address'
 import { format } from '../shared/format'
 import { KioskHeader } from './KioskHeader'
@@ -22,7 +22,7 @@ export function ReviewScreen({ tx: initial, onBack, onConfirmed, onCancelled }: 
     getTx(initial.id).then(setTx).catch(() => {})
     return subscribeTx(initial.id, setTx, e => {
       if (e.type === 'NOTE_ACCEPTED') {
-        setTx(t => ({ ...t, amountKzt: e.payload.totalKzt as number, amountZec: e.payload.quoteZec as string }))
+        getTx(initial.id).then(setTx).catch(() => {})
       }
     })
   }, [initial.id])
@@ -55,8 +55,9 @@ export function ReviewScreen({ tx: initial, onBack, onConfirmed, onCancelled }: 
       <h1>Всё верно?</h1>
       <dl className="kiosk-kv">
         <dt>Внесено</dt><dd>{format(tx.amountKzt)} ₸</dd>
-        <dt>Курс</dt><dd>{format(tx.kztPerZec)} ₸ за 1 ZEC</dd>
-        <dt>Комиссия</dt><dd>нет</dd>
+        <dt>Комиссия {format(tx.feePercent)}%</dt><dd>− {format(tx.feeKzt)} ₸</dd>
+        <dt>К обмену</dt><dd>{format(tx.netKzt)} ₸</dd>
+        <dt>Курс</dt><dd>1 ZEC = {format(Math.round(tx.kztPerZec))} ₸ <span className="kiosk-src">{rateSourceName(tx.rateSource)}</span></dd>
         <dt>Адрес</dt><dd><code>{shortAddress(tx.address)}</code></dd>
       </dl>
       <div className="kiosk-total">
@@ -86,7 +87,8 @@ export function ReviewScreen({ tx: initial, onBack, onConfirmed, onCancelled }: 
           ? <li><EyeOff size={18}/> Перевод приватный (shielded): сумма и адрес скрыты в блокчейне</li>
           : <li><Eye size={18}/> Прозрачный адрес: перевод будет виден в блокчейне</li>}
         <li><Clock size={18}/> ZEC придут через 1–3 минуты</li>
-        <li><Lock size={18}/> Курс фиксируется в момент подтверждения</li>
+        <li><Lock size={18}/> Курс фиксируется в момент подтверждения{tx.rateSource === 'fixed' ? ' (сейчас нет связи с биржей — курс фиксированный)' : ''}</li>
+        <li><Info size={18}/> Комиссию сети Zcash оплачивает терминал</li>
       </ul>
     </section>
   </div>

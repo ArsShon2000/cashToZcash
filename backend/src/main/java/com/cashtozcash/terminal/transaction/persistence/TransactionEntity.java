@@ -1,5 +1,6 @@
 package com.cashtozcash.terminal.transaction.persistence;
 
+import com.cashtozcash.terminal.rate.Quote;
 import com.cashtozcash.terminal.transaction.domain.TxState;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,6 +33,15 @@ public class TransactionEntity {
 
     @Column(name = "rate_kzt_per_zec", precision = 20, scale = 4)
     private BigDecimal rateKztPerZec;
+
+    @Column(name = "fee_percent", precision = 5, scale = 2)
+    private BigDecimal feePercent;
+
+    @Column(name = "fee_kzt")
+    private Integer feeKzt;
+
+    @Column(name = "rate_source", length = 40)
+    private String rateSource;
 
     @Column(name = "amount_zatoshi")
     private Long amountZatoshi;
@@ -66,7 +76,14 @@ public class TransactionEntity {
 
     public void addKzt(int kzt) { amountKzt += kzt; }
     public void setAmountKzt(int kzt) { amountKzt = kzt; }
-    public void lockPayout(BigDecimal rate, long zatoshi) { rateKztPerZec = rate; amountZatoshi = zatoshi; }
+    /** Зафиксировать курс, комиссию и сумму к выдаче в момент подтверждения. */
+    public void lockPayout(Quote q) {
+        rateKztPerZec = q.rate().kztPerZec();
+        rateSource = q.rate().source();
+        feePercent = q.feePercent();
+        feeKzt = q.feeKzt();
+        amountZatoshi = q.amountZatoshi();
+    }
     public void complete(String txid) { state = TxState.COMPLETED; this.txid = txid; }
     public void fail(String error) { state = TxState.FAILED; this.error = error; }
     public void setState(TxState state) { this.state = state; }
@@ -77,6 +94,9 @@ public class TransactionEntity {
     public int getAmountKzt() { return amountKzt; }
     public BigDecimal getRateKztPerZec() { return rateKztPerZec; }
     public Long getAmountZatoshi() { return amountZatoshi; }
+    public BigDecimal getFeePercent() { return feePercent; }
+    public Integer getFeeKzt() { return feeKzt; }
+    public String getRateSource() { return rateSource; }
     public String getTxid() { return txid; }
     public String getError() { return error; }
     public Instant getCreatedAt() { return createdAt; }
