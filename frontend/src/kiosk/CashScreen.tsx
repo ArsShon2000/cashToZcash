@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowBigDown, ArrowRight, Banknote, RotateCcw, ShieldCheck, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowBigDown, ArrowRight, Banknote, ExternalLink, RotateCcw, ShieldCheck, Wallet } from 'lucide-react'
 import { cancelTx, getRate, subscribeTx, type Tx } from './api'
 import { shortAddress, zec } from './address'
 import { format, local, notes as denominations } from '../shared/format'
-import { DemoCashPad } from './DemoCashPad'
 
 /** Экран 2: клиент вставляет купюры. Сумма растёт по событиям бэкенда (SSE). */
 export function CashScreen({ tx, onDone, onCancelled }: {
@@ -112,7 +111,13 @@ export function CashScreen({ tx, onDone, onCancelled }: {
         {denominations.map(format).join(' · ')} ₸
         {limit && <><br/>до {format(limit)} ₸ за операцию</>}
       </p>
-      {local && <DemoCashPad txId={tx.id}/>}
+      {local && <div className="kiosk-demo">
+        <p className="kiosk-demo-title">Демо: купюры вставляются на пульте</p>
+        <button className="kiosk-demo-link" onClick={() => window.open('/panel', 'cim-panel', 'width=520,height=820')}>
+          <ExternalLink size={18}/> Открыть пульт
+        </button>
+        <p className="kiosk-demo-hint">Пульт откроется в отдельном окне — киоск останется на экране.</p>
+      </div>}
     </section>
   </div>
 }
