@@ -112,6 +112,7 @@ CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
 | Запрос | Что делает |
 |---|---|
 | `POST /api/tx {"address":"utest1…"}` | проверить адрес, открыть приём купюр (одна операция за раз) |
+| `GET /api/tx/active` | открытая операция или 204 — киоск восстанавливает её после перезагрузки |
 | `GET /api/tx/{id}` | состояние: внесено ₸, сколько ZEC, txid |
 | `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK` |
 | `POST /api/tx/{id}/confirm` | `CashInEnd` → курс фиксируется → выдача ZEC (в фоне) |

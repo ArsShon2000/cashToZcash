@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * API киоска.
  * <ul>
  *   <li>{@code POST /api/tx {"address":"utest1…"}} — начать операцию, открывается приём купюр</li>
+ *   <li>{@code GET /api/tx/active} — открытая операция или 204 (киоск восстанавливает её после перезагрузки)</li>
  *   <li>{@code GET /api/tx/{id}} — состояние</li>
  *   <li>{@code GET /api/tx/{id}/events} — поток событий (SSE)</li>
  *   <li>{@code POST /api/tx/{id}/confirm} — подтвердить: купюры в кассету, отправка ZEC</li>
@@ -53,6 +55,11 @@ public class TransactionController {
     @ResponseStatus(HttpStatus.CREATED)
     public TxView create(@RequestBody CreateRequest req) {
         return TxView.of(service.create(req.address()), rates);
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<TxView> active() {
+        return service.active().map(t -> ResponseEntity.ok(TxView.of(t, rates))).orElse(ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{id}")

@@ -1,21 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import '@fontsource-variable/manrope'
-import { Banknote } from 'lucide-react'
+import { ArrowLeft, Construction } from 'lucide-react'
 import { AddressScreen } from './AddressScreen'
-import { cancelTx, type Tx } from './api'
-import { shortAddress } from './address'
+import { CashScreen } from './CashScreen'
+import { cancelTx, getActiveTx, type Tx } from './api'
+import { format } from '../shared/format'
+import { zec } from './address'
 import './kiosk.css'
 
-/** Киоск для клиента. Пока готов первый экран; дальше — внесение купюр, подтверждение, результат. */
-export function KioskApp() {
-  const [tx, setTx] = useState<Tx | null>(null)
-  const [error, setError] = useState<string | null>(null)
+type Step = { name: 'address' } | { name: 'cash'; tx: Tx } | { name: 'review'; tx: Tx }
 
-  async function cancel() {
-    if (!tx) return
+
+
+/** Киоск для клиента: адрес → купюры → (подтверждение и результат — следующие экраны). */
+export function KioskApp() {
+  const [step, setStep] = useState<Step>({ name: 'address' })
+  const [error, setError] = useState<string | null>(null)
+  const [restoring, setRestoring] = useState(true)
+
+  // Если на терминале уже открыта операция (страницу обновили), возвращаемся к ней, а не к вводу адреса.
+  useEffect(() => {
+    getActiveTx()
+      .then(tx => { if (tx) setStep({ name: 'cash', tx }) })
+      .catch(() => {})
+      .finally(() => setRestoring(false))
+  }, [])
+
+  if (restoring) return <main className="kiosk"/>
+
+  async function cancel(tx: Tx) {
     try {
       await cancelTx(tx.id)
-      setTx(null)
+      setStep({ name: 'address' })
       setError(null)
     } catch (e) {
       setError((e as Error).message)
@@ -23,21 +39,28 @@ export function KioskApp() {
   }
 
   return <main className="kiosk">
-    {!tx
-      ? <AddressScreen onStarted={setTx}/>
-      : <div className="kiosk-screen kiosk-next">
-          <section className="kiosk-left">
-            <h1>Адрес принят</h1>
-            <p className="kiosk-muted">ZEC придут на <code>{shortAddress(tx.address)}</code></p>
-            <p className="kiosk-muted">Приём купюр открыт. Экран внесения купюр — следующий шаг разработки.</p>
-            {error && <p className="kiosk-error" role="alert">{error}</p>}
-            <div className="kiosk-actions">
-              <button className="kiosk-secondary" onClick={cancel}>Отменить операцию</button>
-            </div>
-          </section>
-          <section className="kiosk-right">
-            <div className="kiosk-placeholder"><Banknote size={40}/><p>Купюроприёмник готов</p></div>
-          </section>
-        </div>}
+    {step.name === 'address' && <AddressScreen onStarted={tx => setStep({ name: 'cash', tx })}/>}
+
+    {step.name === 'cash' && <CashScreen tx={step.tx}
+      onDone={tx => setStep({ name: 'review', tx })}
+      onCancelled={() => setStep({ name: 'address' })}/>}
+
+    {step.name === 'review' && <div className="kiosk-screen">
+      <section className="kiosk-left">
+        <h1>Подтверждение</h1>
+        <p className="kiosk-muted">Внесено {format(step.tx.amountKzt)} ₸ ≈ {zec(step.tx.amountZec)} ZEC.</p>
+        <p className="kiosk-muted">Экран «Всё верно?» — следующий шаг разработки. Приём купюр пока открыт.</p>
+        {error && <p className="kiosk-error" role="alert">{error}</p>}
+        <div className="kiosk-actions">
+          <button className="kiosk-secondary" onClick={() => setStep({ name: 'cash', tx: step.tx })}>
+            <ArrowLeft size={18}/> Назад
+          </button>
+          <button className="kiosk-secondary" onClick={() => cancel(step.tx)}>Вернуть купюры</button>
+        </div>
+      </section>
+      <section className="kiosk-right">
+        <div className="kiosk-placeholder"><Construction size={40}/><p>Скоро</p></div>
+      </section>
+    </div>}
   </main>
 }
