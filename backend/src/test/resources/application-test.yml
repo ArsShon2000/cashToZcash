@@ -3,3 +3,6 @@ spring:
     url: jdbc:h2:mem:terminal;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
     password: ""
+terminal:
+  payout:
+    async: false

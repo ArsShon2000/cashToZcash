@@ -7,7 +7,7 @@ spring:
     password: ${DB_PASSWORD:terminal}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none   # схему ведёт Flyway (db/migration)
     open-in-view: false
   flyway:
     enabled: true
@@ -30,8 +30,10 @@ terminal:
     fund-source: orchard  # пул, из которого платит терминал
     send-timeout: 120s
   rate:
-    fee-percent: 3
-    max-amount-kzt: 50000
+    kzt-per-zec: 150000   # ВРЕМЕННО: фиксированный условный курс, без комиссии
+    max-amount-kzt: 50000 # лимит одной операции
+  payout:
+    async: true           # выдача ZEC в отдельном потоке; в тестах false
 
 management:
   endpoint:
