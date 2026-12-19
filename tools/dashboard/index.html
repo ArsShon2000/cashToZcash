@@ -40,6 +40,15 @@
   button { margin-top:8px; background:var(--gold); color:#1a1300; border:0; border-radius:8px; padding:7px 14px; font-weight:650; cursor:pointer; }
   .full { grid-column:1 / -1; }
   a { color:var(--gold); }
+  .form { display:grid; grid-template-columns:1fr 160px auto; gap:10px; align-items:end; }
+  @media (max-width:820px) { .form { grid-template-columns:1fr; } }
+  .form label { font-size:12px; color:var(--muted); display:block; margin-bottom:4px; }
+  .form input { width:100%; background:#11141a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:13px ui-monospace, Consolas, monospace; }
+  .form button { margin:0; }
+  button:disabled { opacity:.5; cursor:default; }
+  .result { margin-top:14px; font-size:13px; }
+  .result.err { color:var(--bad); }
+  .result code { word-break:break-all; color:var(--text); }
 </style>
 </head>
 <body>
@@ -101,6 +110,18 @@
           <div class="sub" style="margin-top:8px">Unified-адрес: в нём Orchard, Sapling и прозрачный получатель. Сеть testnet — это не настоящие деньги.</div>
         </div>
       </div>
+    </section>
+    <section class="card full">
+      <h2>Тестовый перевод (mock) <span class="chip" id="send-chip">…</span></h2>
+      <p class="what">Отправка через Java-бэкенд в режиме <b>mock</b>: кошелёк-заглушка, в сеть ничего не уходит. Проверяем, что бэкенд принимает адрес, считает сумму и возвращает txid.</p>
+      <form class="form" id="send-form">
+        <div><label for="send-addr">Адрес получателя (testnet)</label><input id="send-addr" autocomplete="off" spellcheck="false" placeholder="utest1… или tm…"></div>
+        <div><label for="send-amt">Сумма, ZEC</label><input id="send-amt" value="0.0412" inputmode="decimal"></div>
+        <button id="send-btn" type="submit">Отправить</button>
+      </form>
+      <div class="kv"><b>Баланс заглушки</b><span id="mock-bal">—</span></div>
+      <div class="result" id="send-result"></div>
+      <div class="explain">Режим rpc (настоящие TAZ) сюда не подключён: эндпоинт есть только в mock, чтобы случайно не отправить деньги.</div>
     </section>
   </div>
 
@@ -197,6 +218,42 @@ async function tick() {
 }
 $('copy').onclick = () => { if (lastAddr) navigator.clipboard.writeText(lastAddr).then(() => { $('copy').textContent = 'Скопировано'; setTimeout(() => ($('copy').textContent = 'Скопировать адрес'), 1500); }); };
 tick(); setInterval(tick, 5000);
+const prefill = setInterval(() => { if (lastAddr && !$('send-addr').value) { $('send-addr').value = lastAddr; clearInterval(prefill); } }, 500);
+// ---- тестовый перевод через backend (mock)
+async function mockStatus() {
+  try {
+    const r = await fetch('/api/backend/wallet', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    chip($('send-chip'), 'ok', 'backend: mock');
+    $('mock-bal').textContent = j.balanceZec + ' ZEC';
+    $('send-btn').disabled = false;
+  } catch (e) {
+    chip($('send-chip'), 'bad', 'backend не запущен');
+    $('mock-bal').textContent = String(e.message || e);
+    $('send-btn').disabled = true;
+  }
+}
+$('send-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const out = $('send-result');
+  out.className = 'result'; out.textContent = 'Отправляю…';
+  $('send-btn').disabled = true;
+  try {
+    const r = await fetch('/api/backend/wallet/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: $('send-addr').value.trim(), amountZec: $('send-amt').value.trim().replace(',', '.'), memo: 'Cash->ZEC test' }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    out.innerHTML = '✅ Отправлено <b>' + j.amountZec + ' ZEC</b>. Баланс: ' + j.balanceBeforeZec + ' → ' + j.balanceAfterZec + ' ZEC<br>txid (фейковый): <code></code>';
+    out.querySelector('code').textContent = j.txid;
+    $('mock-bal').textContent = j.balanceAfterZec + ' ZEC';
+  } catch (e) {
+    out.className = 'result err'; out.textContent = '❌ ' + (e.message || e);
+  } finally {
+    $('send-btn').disabled = false;
+  }
+});
+mockStatus(); setInterval(mockStatus, 5000);
 </script>
 </body>
 </html>
