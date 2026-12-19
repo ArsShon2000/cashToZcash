@@ -72,7 +72,7 @@ export function AddressScreen({ onStarted }: { onStarted: (tx: Tx) => void }) {
           {manual ? <><QrCode size={18}/> Сканировать QR</> : <><Keyboard size={18}/> Ввести адрес</>}
         </button>
         {manual && text && <button className="kiosk-secondary" onClick={() => { setText(''); setError(null) }}>
-          <X size={18}/> Очистить
+          <X size={18}/> Стереть
         </button>}
       </div>
     </section>
