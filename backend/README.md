@@ -62,6 +62,7 @@ ZEC отправляются только из `CASH_COMMITTED`; переход 
 |---|---|---|---|
 | `dev` | H2 в памяти | mock | разработка без ничего; тестовый перевод с дашборда |
 | `dev,zallet` | H2 в памяти | **настоящий zallet** | проверка с живым кошельком |
+| `dev,cim` | H2 в памяти | mock | **настоящий купюроприёмник** (C++ cim-service на 127.0.0.1:5846) |
 | *(пусто)* | PostgreSQL (Docker, порт 5433) | mock | проверка с настоящей базой |
 | `zallet` | PostgreSQL (Docker, порт 5433) | **настоящий zallet** | как на демо |
 
@@ -80,3 +81,23 @@ docker compose -f ../infra/docker-compose.yml up -d
 ```
 
 Контейнер `terminal-postgres`, порт **5433** (5432 часто занят локальным PostgreSQL), база/логин/пароль `terminal`. Таблицы создаёт Flyway при запуске бэкенда. Другие настройки — через `DB_URL`, `DB_USER`, `DB_PASSWORD`.
+
+## Купюроприёмник (cim-service)
+
+`terminal.cash.mode: cim` (профиль `cim`) включает `CimCashAcceptor` — клиент XFS4IoT CashAcceptor по WebSocket
+к C++ сервису Арса (`ws://127.0.0.1:5846/xfs4iot/v1.0/cashacceptor`, контракт — `contract/cim`).
+
+Порядок: `GetBankNoteTypes` → `CashInStart` → цикл `CashIn` (одна команда = одна купюра) → `CashInEnd` / `CashInRollback`.
+`InputRefuseEvent` → купюра отклонена, `NoteErrorEvent` / `hardwareError` → ошибка устройства, цикл останавливается.
+
+Ручная проверка (профиль `dev,cim`, запущены cim-service и пульт `/panel`):
+
+| Запрос | Что делает |
+|---|---|
+| `POST /api/dev/cim/start` | открыть приём |
+| `GET /api/dev/cim` | что Java получила: сумма и события |
+| `POST /api/dev/cim/end` | положить купюры в кассету (CashInEnd) |
+| `POST /api/dev/cim/rollback` | вернуть купюры |
+
+Тесты: `CimCashAcceptorContractTest` прогоняет клиент по кадрам из `contract/cim/examples`;
+`CimLiveTest` — против запущенного cim-service (иначе пропускается).

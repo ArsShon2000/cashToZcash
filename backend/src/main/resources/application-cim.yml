@@ -1,0 +1,5 @@
+# Настоящий купюроприёмник: C++ cim-service (XFS4IoT CashAcceptor) на 127.0.0.1:5846.
+# Включать вместе с dev:  SPRING_PROFILES_ACTIVE=dev,cim
+terminal:
+  cash:
+    mode: cim
