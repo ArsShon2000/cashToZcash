@@ -101,3 +101,28 @@ docker compose -f ../infra/docker-compose.yml up -d
 
 Тесты: `CimCashAcceptorContractTest` прогоняет клиент по кадрам из `contract/cim/examples`;
 `CimLiveTest` — против запущенного cim-service (иначе пропускается).
+
+## Операция «наличные → ZEC» (API киоска)
+
+```
+CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
+             └→ ROLLED_BACK (отмена)        └→ FAILED (ошибка кошелька; наличные уже в кассете)
+```
+
+| Запрос | Что делает |
+|---|---|
+| `POST /api/tx {"address":"utest1…"}` | проверить адрес, открыть приём купюр (одна операция за раз) |
+| `GET /api/tx/{id}` | состояние: внесено ₸, сколько ZEC, txid |
+| `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK` |
+| `POST /api/tx/{id}/confirm` | `CashInEnd` → курс фиксируется → выдача ZEC (в фоне) |
+| `POST /api/tx/{id}/cancel` | `CashInRollback`, купюры возвращаются |
+| `GET /api/tx/{id}/timeline` | шаги с задержками в мс — для исследования скорости |
+| `GET /api/rate` | курс и лимит |
+
+Правила: ZEC отправляются только после `CashInEnd` и ровно один раз (атомарный переход `CASH_COMMITTED → SENDING` в БД).
+Сумма к выдаче считается по тому, что подтвердило устройство; расхождение пишется событием `AMOUNT_MISMATCH`.
+
+**Курс временный:** `terminal.rate.kzt-per-zec` в `application.yml` (150 000 ₸ за ZEC, условно), комиссии нет. Лимит — `max-amount-kzt`.
+
+В режиме mock купюры вставляются через `POST /api/dev/cash/{id}/insert {"denomination":5000}` (`/fake`, `/jam`),
+в режиме cim — на пульте `/panel`.

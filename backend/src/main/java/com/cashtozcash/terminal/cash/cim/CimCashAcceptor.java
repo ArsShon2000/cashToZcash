@@ -48,6 +48,13 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
         return t;
     });
     private java.util.concurrent.Executor dispatch = io;
+    /** Вызовы listener — в своём потоке, чтобы cim-io никогда не ждал бизнес-логику (иначе End мог бы зависнуть). */
+    private final ExecutorService callbackThread = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "cim-callbacks");
+        t.setDaemon(true);
+        return t;
+    });
+    private java.util.concurrent.Executor callbacks = callbackThread;
     private final AtomicInteger ids = new AtomicInteger();
     private final Map<Integer, CompletableFuture<JsonNode>> pending = new ConcurrentHashMap<>();
     private final Map<String, Integer> noteValues = new ConcurrentHashMap<>();
@@ -72,6 +79,7 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
         this(URI.create("ws://test"), mapper, timeout);
         this.transport = transport;
         this.dispatch = Runnable::run;
+        this.callbacks = Runnable::run;
     }
 
     // ------------------------------------------------------------------ CashAcceptor
@@ -158,9 +166,14 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
             return;
         }
         switch (name) {
-            case "CashAcceptor.InputRefuseEvent" -> l.noteRejected(tx, refuseReason(payload.path("reason").asText()));
-            case "CashManagement.NoteErrorEvent" ->
-                    l.deviceError(tx, "ошибка при приёме купюры: " + payload.path("reason").asText());
+            case "CashAcceptor.InputRefuseEvent" -> {
+                String reason = refuseReason(payload.path("reason").asText());
+                callbacks.execute(() -> l.noteRejected(tx, reason));
+            }
+            case "CashManagement.NoteErrorEvent" -> {
+                String reason = payload.path("reason").asText();
+                callbacks.execute(() -> l.deviceError(tx, "ошибка при приёме купюры: " + reason));
+            }
             case "CashAcceptor.InsertItemsEvent" -> log.debug("CIM: waiting for a note");
             default -> log.debug("CIM event {} {}", name, payload);
         }
@@ -192,7 +205,8 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
             return;
         }
         if (error != null) {
-            l.deviceError(tx, "купюроприёмник: " + error.getMessage());
+            String msg = error.getMessage();
+            callbacks.execute(() -> l.deviceError(tx, "купюроприёмник: " + msg));
             return;
         }
         String code = completionCode(completion);
@@ -203,19 +217,23 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
                     var e = it.next();
                     Integer value = noteValues.get(e.getKey());
                     int fit = e.getValue().path("fit").asInt(0);
+                    String key = e.getKey();
                     if (value == null) {
-                        l.deviceError(tx, "неизвестный тип купюры " + e.getKey());
+                        callbacks.execute(() -> l.deviceError(tx, "неизвестный тип купюры " + key));
                         continue;
                     }
                     for (int i = 0; i < fit; i++) {
-                        l.noteAccepted(tx, value);
+                        callbacks.execute(() -> l.noteAccepted(tx, value));
                     }
                 }
                 requestNextNote();
             }
             case "canceled" -> log.debug("CIM: CashIn {} canceled (end or rollback)", id);
             case "timeOut" -> requestNextNote();
-            default -> l.deviceError(tx, "купюроприёмник: " + describe(completion));
+            default -> {
+                String what = describe(completion);
+                callbacks.execute(() -> l.deviceError(tx, "купюроприёмник: " + what));
+            }
         }
     }
 
@@ -315,7 +333,7 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
         CashEventListener l = listener;
         clearSession();
         if (tx != null && l != null) {
-            l.deviceError(tx, "связь с купюроприёмником потеряна: " + why);
+            callbacks.execute(() -> l.deviceError(tx, "связь с купюроприёмником потеряна: " + why));
         }
     }
 
@@ -353,6 +371,7 @@ public class CimCashAcceptor implements CashAcceptor, AutoCloseable {
             s.sendClose(WebSocket.NORMAL_CLOSURE, "shutdown");
         }
         io.shutdownNow();
+        callbackThread.shutdownNow();
     }
 
     // ------------------------------------------------------------------ helpers

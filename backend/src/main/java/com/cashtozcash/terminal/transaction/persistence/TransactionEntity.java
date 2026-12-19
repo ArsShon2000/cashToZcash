@@ -1,0 +1,84 @@
+package com.cashtozcash.terminal.transaction.persistence;
+
+import com.cashtozcash.terminal.transaction.domain.TxState;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+/** Строка таблицы transactions (db/migration/V1__init.sql). */
+@Entity
+@Table(name = "transactions")
+public class TransactionEntity {
+
+    @Id
+    private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TxState state;
+
+    @Column(name = "to_address", nullable = false, length = 512)
+    private String toAddress;
+
+    @Column(name = "amount_kzt", nullable = false)
+    private int amountKzt;
+
+    @Column(name = "rate_kzt_per_zec", precision = 20, scale = 4)
+    private BigDecimal rateKztPerZec;
+
+    @Column(name = "amount_zatoshi")
+    private Long amountZatoshi;
+
+    @Column(length = 64)
+    private String txid;
+
+    @Column
+    private String error;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected TransactionEntity() {
+    }
+
+    public TransactionEntity(UUID id, String toAddress) {
+        this.id = id;
+        this.toAddress = toAddress;
+        this.state = TxState.CREATED;
+        this.createdAt = Instant.now();
+        this.updatedAt = this.createdAt;
+    }
+
+    @PreUpdate
+    void touch() {
+        updatedAt = Instant.now();
+    }
+
+    public void addKzt(int kzt) { amountKzt += kzt; }
+    public void setAmountKzt(int kzt) { amountKzt = kzt; }
+    public void lockPayout(BigDecimal rate, long zatoshi) { rateKztPerZec = rate; amountZatoshi = zatoshi; }
+    public void complete(String txid) { state = TxState.COMPLETED; this.txid = txid; }
+    public void fail(String error) { state = TxState.FAILED; this.error = error; }
+    public void setState(TxState state) { this.state = state; }
+
+    public UUID getId() { return id; }
+    public TxState getState() { return state; }
+    public String getToAddress() { return toAddress; }
+    public int getAmountKzt() { return amountKzt; }
+    public BigDecimal getRateKztPerZec() { return rateKztPerZec; }
+    public Long getAmountZatoshi() { return amountZatoshi; }
+    public String getTxid() { return txid; }
+    public String getError() { return error; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}
