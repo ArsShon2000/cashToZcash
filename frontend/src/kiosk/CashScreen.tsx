@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowBigDown, ArrowRight, Banknote, RotateCcw, ShieldCheck, Wallet } from 'lucide-react'
 import { cancelTx, getRate, subscribeTx, type Tx } from './api'
 import { shortAddress, zec } from './address'
-import { format, notes as denominations } from '../shared/format'
+import { format, local, notes as denominations } from '../shared/format'
+import { DemoCashPad } from './DemoCashPad'
 
 /** Экран 2: клиент вставляет купюры. Сумма растёт по событиям бэкенда (SSE). */
 export function CashScreen({ tx, onDone, onCancelled }: {
@@ -111,6 +112,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
         {denominations.map(format).join(' · ')} ₸
         {limit && <><br/>до {format(limit)} ₸ за операцию</>}
       </p>
+      {local && <DemoCashPad txId={tx.id}/>}
     </section>
   </div>
 }
