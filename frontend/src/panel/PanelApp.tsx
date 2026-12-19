@@ -1,4 +1,4 @@
-import { Banknote, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Banknote, ExternalLink } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import { useSimulator } from './sim'
 import './panel.css'
@@ -46,6 +46,8 @@ export function PanelApp() {
       <FaultButton fault="fake" disabled={!ready} onClick={() => send({action:'fake'})} />
       <FaultButton fault="jam" disabled={!ready} onClick={() => send({action:'jam'})} />
     </div>
+    {local && <a href="/"><ArrowLeft size={15}/> Вернуться к терминалу</a>}
     {local && <a href="/admin" target="cim-admin">Управление приёмом <ExternalLink size={15}/></a>}
   </main>
 }
+
