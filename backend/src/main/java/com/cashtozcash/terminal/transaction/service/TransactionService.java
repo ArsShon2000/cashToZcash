@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
@@ -96,6 +97,11 @@ public class TransactionService implements CashEventListener {
         }
         transition(tx, ACCEPTING, "CASH_IN_STARTED", Map.of("maxAmountKzt", rates.maxAmountKzt()));
         return tx;
+    }
+
+    /** Открытая операция (адрес введён, купюры ещё принимаются), если есть. Киоск восстанавливает её после перезагрузки. */
+    public Optional<TransactionEntity> active() {
+        return txs.findFirstByStateInOrderByCreatedAtDesc(ACTIVE);
     }
 
     public TransactionEntity get(UUID id) {

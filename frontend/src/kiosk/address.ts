@@ -20,3 +20,10 @@ export function parseAddress(raw: string): { address: string; problem?: string }
 }
 
 export const shortAddress = (a: string) => (a.length > 20 ? `${a.slice(0, 10)}…${a.slice(-6)}` : a)
+
+/** 0.03333333 → «0,03333333»; лишние нули в конце убираем, но не меньше 4 знаков. */
+export function zec(value: string): string {
+  const [i, f = ''] = value.split('.')
+  const trimmed = f.replace(/0+$/, '').padEnd(4, '0')
+  return `${i},${trimmed}`
+}

@@ -32,3 +32,32 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const createTx = (address: string) => call<Tx>('POST', '/api/tx', { address })
 export const cancelTx = (id: string) => call<Tx>('POST', `/api/tx/${id}/cancel`)
+
+export const getTx = (id: string) => call<Tx>('GET', `/api/tx/${id}`)
+/** Открытая операция терминала или null. */
+export const getActiveTx = async (): Promise<Tx | null> => {
+  const res = await fetch('/api/tx/active')
+  return res.status === 200 ? res.json() : null
+}
+export const confirmTx = (id: string) => call<Tx>('POST', `/api/tx/${id}/confirm`)
+export const getRate = () => call<{ kztPerZec: number; maxAmountKzt: number }>('GET', '/api/rate')
+
+export interface TxEvent {
+  type: string
+  state: TxState
+  payload: Record<string, unknown>
+  at: string
+}
+
+const EVENT_TYPES = ['NOTE_ACCEPTED', 'NOTE_REJECTED', 'LIMIT_EXCEEDED', 'DEVICE_ERROR', 'AMOUNT_MISMATCH',
+  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK']
+
+/** Подписка на события операции (SSE). SNAPSHOT приходит первым и после каждого переподключения. */
+export function subscribeTx(id: string, onSnapshot: (tx: Tx) => void, onEvent: (e: TxEvent) => void): () => void {
+  const source = new EventSource(`/api/tx/${id}/events`)
+  source.addEventListener('SNAPSHOT', e => onSnapshot(JSON.parse((e as MessageEvent).data)))
+  for (const type of EVENT_TYPES) {
+    source.addEventListener(type, e => onEvent(JSON.parse((e as MessageEvent).data)))
+  }
+  return () => source.close()
+}

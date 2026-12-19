@@ -34,6 +34,8 @@ class TransactionApiTest {
                 .andReturn().getResponse().getContentAsString();
         String id = mapper.readTree(body).get("id").asText();
 
+        mvc.perform(get("/api/tx/active")).andExpect(jsonPath("$.id").value(id));
+
         mvc.perform(post("/api/dev/cash/" + id + "/insert").contentType(MediaType.APPLICATION_JSON).content("{\"denomination\":5000}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/tx/" + id))
@@ -46,6 +48,7 @@ class TransactionApiTest {
                 .andExpect(jsonPath("$.state").value("COMPLETED"))
                 .andExpect(jsonPath("$.amountZecFinal").value(true))
                 .andExpect(jsonPath("$.txid").isString());
+        mvc.perform(get("/api/tx/active")).andExpect(status().isNoContent());
         mvc.perform(get("/api/tx/" + id + "/timeline"))
                 .andExpect(jsonPath("$", hasSize(greaterThan(5))))
                 .andExpect(jsonPath("$[-1].type").value("DONE"));

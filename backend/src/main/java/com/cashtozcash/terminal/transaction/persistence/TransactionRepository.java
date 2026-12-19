@@ -3,6 +3,7 @@ package com.cashtozcash.terminal.transaction.persistence;
 import com.cashtozcash.terminal.transaction.domain.TxState;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -22,4 +23,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     int transition(@Param("id") UUID id, @Param("from") TxState from, @Param("to") TxState to, @Param("now") Instant now);
 
     boolean existsByStateIn(Collection<TxState> states);
+
+    Optional<TransactionEntity> findFirstByStateInOrderByCreatedAtDesc(Collection<TxState> states);
 }
