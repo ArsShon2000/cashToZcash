@@ -6,9 +6,10 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = Number(process.env.DASHBOARD_PORT || 8090);
+const PORT = Number(process.env.PORT || process.env.DASHBOARD_PORT || 8090);
 const ZEBRA_URL = process.env.ZEBRA_RPC_URL || 'http://127.0.0.1:18232';
 const EXPLORER = 'https://testnet.zcashexplorer.app';
+const BACKEND = process.env.BACKEND_URL || 'http://127.0.0.1:8080';
 
 function readEnv(file) {
   const out = {};
@@ -114,6 +115,25 @@ http
       const s = await status();
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify(s));
+    }
+    // Тестовый перевод: прокси к Java-бэкенду (/api/dev/wallet работает только в режиме mock).
+    if (req.url.startsWith('/api/backend/wallet')) {
+      const target = BACKEND + '/api/dev/wallet' + req.url.slice('/api/backend/wallet'.length);
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const up = http.request(target, { method: req.method, headers: { 'Content-Type': 'application/json' }, timeout: 15000 }, (r) => {
+          res.writeHead(r.statusCode, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          r.pipe(res);
+        });
+        up.on('timeout', () => up.destroy(new Error('timeout')));
+        up.on('error', (e) => {
+          res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: 'backend недоступен (' + e.code + '). Запустите: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev', offline: true }));
+        });
+        up.end(Buffer.concat(chunks));
+      });
+      return;
     }
     if (req.url === '/' || req.url.startsWith('/index.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

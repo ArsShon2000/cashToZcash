@@ -38,3 +38,20 @@ mvn spring-boot:run
 
 `CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED`, иначе `ROLLED_BACK` / `FAILED`.
 ZEC отправляются только из `CASH_COMMITTED`; переход в `SENDING` — атомарный `UPDATE ... WHERE state = 'CASH_COMMITTED'`, чтобы не отправить дважды.
+
+## Кошелёк (zallet)
+
+`terminal.wallet.mode: rpc` включает `RpcZcashWallet` (пакет `wallet.rpc`). Проверено на zallet 0.1.0-beta.5:
+
+| Задача | RPC | Заметка |
+|---|---|---|
+| Проверить адрес `utest1…` | `z_listunifiedreceivers` | `validateaddress` понимает только прозрачные адреса |
+| Проверить адрес `tm…` | `validateaddress` | mainnet-адреса (`t1…`, `u1…`) отклоняются |
+| Баланс | `z_getbalanceforaccount [uuid, 1]` | до синхронизации — ошибка -10 → `WalletNotReadyException` |
+| Отправка | `z_sendfromaccount [uuid, "orchard", [...], 1, policy]` | синхронно, сразу возвращает txid |
+
+Адреса только Sapling (`ztestsapling1…`) не принимаются: zallet не умеет их проверять.
+
+Тесты:
+- `RpcZcashWalletTest` — с поддельным zallet, всегда;
+- `ZalletLiveTest` — против настоящего, только если заданы `ZALLET_RPC_PASSWORD` и `ZALLET_ACCOUNT_UUID`. Ничего не отправляет.
