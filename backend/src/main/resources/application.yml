@@ -2,7 +2,7 @@ spring:
   application:
     name: terminal-backend
   datasource:
-    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/terminal}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/terminal}
     username: ${DB_USER:terminal}
     password: ${DB_PASSWORD:terminal}
   jpa:

@@ -38,7 +38,7 @@ React-киоск ──REST+SSE──► Java backend ──WebSocket (XFS4IoT C
 #    см. infra/README.md
 
 # 2. База данных
-docker compose -f infra/docker-compose.yml up -d
+docker compose -f infra/docker-compose.yml up -d   # PostgreSQL на 127.0.0.1:5433
 
 # 3. Backend (по умолчанию mock-купюроприёмник и mock-кошелёк)
 cd backend; mvn spring-boot:run

@@ -6,6 +6,7 @@ Testnet only. TAZ coins have no value.
 |---|---|---|---|
 | `zebra-testnet` | `zfnd/zebra:latest` (8.0.1) | `127.0.0.1:18232` (JSON-RPC, no auth) | Full node, syncs the chain |
 | `zallet` | `zodlinc/zallet:latest` (0.1.0-beta.5) | `127.0.0.1:28232` (JSON-RPC, basic auth) | Terminal hot wallet, the Java backend calls it |
+| `terminal-postgres` | `postgres:16` | `127.0.0.1:5433` (db/user/password `terminal`) | Backend database, `docker compose -f docker-compose.yml up -d` |
 
 Both run in the Docker network `zcash`. Volumes: `zebra-testnet-cache` (chain, ~27 GB when synced), `zallet-data` (wallet).
 
