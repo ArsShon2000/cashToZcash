@@ -19,7 +19,8 @@ server:
 terminal:
   cash:
     mode: mock            # mock | cim
-    cim-url: ws://127.0.0.1:5846/xfs4iot/v1.0
+    cim-url: ws://127.0.0.1:5846/xfs4iot/v1.0/cashacceptor
+    command-timeout: 15s
   wallet:
     mode: mock            # mock | rpc
     rpc-url: ${ZALLET_RPC_URL:http://127.0.0.1:28232}
