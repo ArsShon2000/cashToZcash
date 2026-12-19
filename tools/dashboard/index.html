@@ -190,6 +190,15 @@ async function tick() {
   if (!s.wallet.online) {
     chip($('wallet-chip'), 'bad', 'не запущен'); $('flow-wallet').className = 'step';
     $('wallet-line').textContent = 'Кошелёк не отвечает: ' + s.wallet.error;
+  } else if (s.wallet.walletTip == null) {
+    // После перезапуска zallet какое-то время не сообщает wallet_tip: идёт этап initialize.
+    chip($('wallet-chip'), 'warn', 'Запускается');
+    $('flow-wallet').className = 'step live';
+    $('wallet-bar').style.width = '0%';
+    $('wallet-line').textContent = 'Кошелёк перезапустился и перепроверяет уже просканированные блоки. Прогресс появится, когда он закончит.';
+    $('wallet-h').textContent = 'уточняется';
+    $('wallet-bal').textContent = '—';
+    $('wallet-bal-note').textContent = 'баланс появится после синхронизации';
   } else {
     const wt = s.wallet.walletTip, pct = net ? Math.min(100, (100 * wt) / net) : 0;
     const synced = net && net - wt <= 2;
