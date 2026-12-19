@@ -63,3 +63,15 @@ node tools/dashboard/server.js
 ## Ветки
 
 `main` — рабочая версия. Задачи в своих ветках (`backend/...`, `cim/...`, `frontend/...`) и через pull request.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) запускается на каждый пуш и pull request:
+
+| Job | Что делает |
+|---|---|
+| Backend | `./mvnw verify` в `backend/` (Java 21). Live-тесты кошелька пропускаются: на GitHub нет `rpc.env` |
+| Frontend | `npm ci && npm run build` — включится сам, когда появится `frontend/package.json` |
+| CIM service | `cmake` + сборка + `ctest` — включится сам, когда появится `cim-service/CMakeLists.txt` |
+
+Результат — вкладка **Actions** на GitHub и значок ✅/❌ у коммита. CD нет: демо запускается локально.
