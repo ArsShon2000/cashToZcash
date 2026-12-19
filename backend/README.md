@@ -58,14 +58,16 @@ ZEC отправляются только из `CASH_COMMITTED`; переход 
 
 ## Профили запуска
 
-| `SPRING_PROFILES_ACTIVE` | База | Кошелёк | Когда |
-|---|---|---|---|
-| `dev` | H2 в памяти | mock | разработка без ничего; тестовый перевод с дашборда |
-| `dev,zallet` | H2 в памяти | **настоящий zallet** | проверка с живым кошельком |
-| `dev,cim` | H2 в памяти | mock | **настоящий купюроприёмник** (C++ cim-service на 127.0.0.1:5846) |
-| *(пусто)* | PostgreSQL (Docker, порт 5433) | mock | проверка с настоящей базой |
-| `zallet` | PostgreSQL (Docker, порт 5433) | **настоящий zallet** | как на демо |
+База во всех режимах — **PostgreSQL** в Docker (`docker compose -f ../infra/docker-compose.yml up -d`, 127.0.0.1:5433).
 
+| `SPRING_PROFILES_ACTIVE` | Купюроприёмник | Кошелёк | Когда |
+|---|---|---|---|
+| `dev` | mock | mock | разработка без устройств; тестовый перевод с дашборда |
+| `dev,cim` | **C++ cim-service** (127.0.0.1:5846) | mock | купюроприёмник Арса, кошелёк — заглушка |
+| `dev,zallet` | mock | **настоящий zallet** | проверка кошелька |
+| `dev,cim,zallet` | **C++ cim-service** | **настоящий zallet** | всё настоящее (IntelliJ: **Backend (cim + zallet)**) |
+
+Аккаунт кошелька ищется по имени `terminal` (`terminal.wallet.account-name`), UUID задавать не нужно — он меняется при восстановлении кошелька.
 Профиль `zallet` сам читает пароль RPC из `../infra/zallet/rpc.env`, поэтому запускать нужно из папки `backend/`
 (в IntelliJ: **Working directory** = `…/cashToZcash/backend`). Вписывать пароль в IntelliJ не нужно.
 
@@ -98,6 +100,8 @@ docker compose -f ../infra/docker-compose.yml up -d
 | `GET /api/dev/cim` | что Java получила: сумма и события |
 | `POST /api/dev/cim/end` | положить купюры в кассету (CashInEnd) |
 | `POST /api/dev/cim/rollback` | вернуть купюры |
+
+Тесты используют тот же PostgreSQL, но отдельную схему `test`, которая пересоздаётся при каждом запуске (данные приложения в `public` не трогаются). В CI PostgreSQL поднимается как сервис.
 
 Тесты: `CimCashAcceptorContractTest` прогоняет клиент по кадрам из `contract/cim/examples`;
 `CimLiveTest` — против запущенного cim-service (иначе пропускается).

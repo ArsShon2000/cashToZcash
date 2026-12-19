@@ -30,6 +30,7 @@ class RpcZcashWalletTest {
     final List<JsonNode> requests = new ArrayList<>();
     HttpServer server;
     RpcZcashWallet wallet;
+    RpcZcashWallet byName;
 
     @BeforeEach
     void start() throws IOException {
@@ -48,7 +49,8 @@ class RpcZcashWalletTest {
         server.start();
         var client = new ZalletRpcClient("http://127.0.0.1:" + server.getAddress().getPort(),
                 "terminal", "secret", Duration.ofSeconds(5), mapper);
-        wallet = new RpcZcashWallet(client, ACCOUNT, "orchard");
+        wallet = new RpcZcashWallet(client, ACCOUNT, "terminal", "orchard");
+        byName = new RpcZcashWallet(client, null, "terminal", "orchard");
     }
 
     @AfterEach
@@ -133,6 +135,26 @@ class RpcZcashWalletTest {
     void sendRejectsNonPositiveAmount() {
         assertThatThrownBy(() -> wallet.send(UA, 0, null)).isInstanceOf(IllegalArgumentException.class);
         assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void accountIsFoundByNameAndCached() {
+        responses.put("z_listaccounts",
+                "\"result\":[{\"name\":\"other\",\"account_uuid\":\"aaa\"},{\"name\":\"terminal\",\"account_uuid\":\"new-uuid\"}]");
+        responses.put("z_getbalanceforaccount", "\"result\":{\"pools\":{\"orchard\":{\"valueZat\":5}}}");
+
+        assertThat(byName.spendableBalanceZatoshi()).isEqualTo(5);
+        assertThat(byName.spendableBalanceZatoshi()).isEqualTo(5);
+
+        assertThat(requests.stream().filter(r -> r.get("method").asText().equals("z_listaccounts"))).hasSize(1);
+        assertThat(requests.get(1).get("params").get(0).asText()).isEqualTo("new-uuid");
+    }
+
+    @Test
+    void missingAccountMeansWalletNotReady() {
+        responses.put("z_listaccounts", "\"result\":[]");
+        assertThatThrownBy(() -> byName.spendableBalanceZatoshi()).isInstanceOf(WalletNotReadyException.class)
+                .hasMessageContaining("terminal");
     }
 
     @Test

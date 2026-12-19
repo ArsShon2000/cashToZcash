@@ -10,4 +10,5 @@ spring:
 terminal:
   wallet:
     mode: rpc
-    account-uuid: ${ZALLET_ACCOUNT_UUID:fdbe363b-2893-4c05-a9a8-2df82611b1b5}
+    account-uuid: ${ZALLET_ACCOUNT_UUID:}   # пусто — найти аккаунт по имени
+    account-name: terminal

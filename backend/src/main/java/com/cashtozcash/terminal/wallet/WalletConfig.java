@@ -28,10 +28,7 @@ public class WalletConfig {
     @Bean
     @ConditionalOnProperty(name = "terminal.wallet.mode", havingValue = "rpc")
     ZcashWallet rpcZcashWallet(WalletProperties props, ZalletRpcClient client) {
-        if (props.accountUuid() == null || props.accountUuid().isBlank()) {
-            throw new IllegalStateException("terminal.wallet.account-uuid (ZALLET_ACCOUNT_UUID) is required in rpc mode");
-        }
-        return new RpcZcashWallet(client, props.accountUuid(), props.fundSource());
+        return new RpcZcashWallet(client, props.accountUuid(), props.accountName(), props.fundSource());
     }
 
     @Bean(name = "zallet")

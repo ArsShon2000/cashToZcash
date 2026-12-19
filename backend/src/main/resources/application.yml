@@ -26,7 +26,8 @@ terminal:
     rpc-url: ${ZALLET_RPC_URL:http://127.0.0.1:28232}
     rpc-user: ${ZALLET_RPC_USER:terminal}
     rpc-password: ${ZALLET_RPC_PASSWORD:}
-    account-uuid: ${ZALLET_ACCOUNT_UUID:}
+    account-uuid: ${ZALLET_ACCOUNT_UUID:}   # пусто — аккаунт ищется по имени account-name
+    account-name: terminal
     fund-source: orchard  # пул, из которого платит терминал
     send-timeout: 120s
   rate:
