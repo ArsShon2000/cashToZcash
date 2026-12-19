@@ -1,0 +1,68 @@
+body:has(.kiosk) { background: #e9ece6; }
+.kiosk {
+  font: 600 16px/1.45 'Manrope Variable', system-ui, sans-serif;
+  color: #182728;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.kiosk *, .kiosk *::before, .kiosk *::after { box-sizing: border-box; }
+.kiosk-screen {
+  width: min(1040px, 100%);
+  min-height: min(600px, calc(100vh - 48px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 1px 0 #0000000d, 0 12px 32px #18272814;
+}
+@media (max-width: 760px) { .kiosk-screen { grid-template-columns: 1fr; } .kiosk-right { min-height: 320px; } }
+.kiosk-left { padding: 32px 36px 28px; display: flex; flex-direction: column; }
+.kiosk-right { background: #18292a; position: relative; display: flex; align-items: center; justify-content: center; }
+.kiosk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
+.kiosk-brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 850; letter-spacing: -.5px; }
+.kiosk-chip { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: #eef1ec; color: #4a5c5d; }
+.kiosk h1 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.04em; margin: 0 0 24px; line-height: 1.15; }
+.kiosk-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; font-size: 18px; }
+.kiosk-steps li { display: flex; align-items: center; gap: 14px; }
+.kiosk-steps span {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: #e3f6df; color: #186449; font-size: 15px;
+}
+.kiosk-manual { display: grid; gap: 10px; }
+.kiosk-manual label { font-size: 14px; color: #4a5c5d; }
+.kiosk-manual textarea {
+  font: 500 15px/1.4 ui-monospace, Consolas, monospace; color: #182728;
+  border: 1.5px solid #cfd7d0; border-radius: 14px; padding: 12px 14px; resize: none; word-break: break-all;
+}
+.kiosk-manual textarea:focus { outline: none; border-color: #186449; box-shadow: 0 0 0 3px #a7ed9d66; }
+.kiosk-error { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fdecea; color: #9b2c22; font-size: 15px; }
+.kiosk-muted { color: #4a5c5d; font-weight: 500; margin: 0 0 10px; }
+.kiosk-muted code { font: 600 15px ui-monospace, Consolas, monospace; color: #182728; }
+.kiosk-actions { margin-top: auto; padding-top: 24px; display: flex; gap: 10px; }
+.kiosk button {
+  font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 52px; padding: 0 20px; border-radius: 14px; cursor: pointer; flex: 1;
+}
+.kiosk button:disabled { opacity: .5; cursor: default; }
+.kiosk-primary { background: #18292a; color: #fff; border: 0; }
+.kiosk-secondary { background: #fff; color: #182728; border: 1.5px solid #cfd7d0; }
+.kiosk-secondary:hover { background: #f3f5f1; }
+.kiosk-camera { position: absolute; inset: 0; }
+.kiosk-camera video { filter: saturate(.9); }
+.kiosk-frame { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; transform: translate(-50%, -50%); pointer-events: none; }
+.kiosk-frame i { position: absolute; width: 36px; height: 36px; border: 4px solid #a7ed9d; }
+.kiosk-frame i:nth-child(1) { top: 0; left: 0; border-width: 4px 0 0 4px; border-radius: 12px 0 0 0; }
+.kiosk-frame i:nth-child(2) { top: 0; right: 0; border-width: 4px 4px 0 0; border-radius: 0 12px 0 0; }
+.kiosk-frame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 4px 4px; border-radius: 0 0 0 12px; }
+.kiosk-frame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 4px 4px 0; border-radius: 0 0 12px 0; }
+.kiosk-camera-hint {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #071415cc; color: #e3f6df; padding: 6px 14px; border-radius: 999px; font-size: 14px;
+}
+.kiosk-placeholder { color: #bbcaca; text-align: center; display: grid; justify-items: center; gap: 10px; }
+.kiosk-placeholder p { margin: 0; font-size: 16px; }
