@@ -6,18 +6,25 @@ import static org.assertj.core.api.Assumptions.assumeThat;
 import com.cashtozcash.terminal.wallet.WalletNotReadyException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
- * Проверки против настоящего zallet на этом компьютере. Запускаются, только если заданы
- * ZALLET_RPC_PASSWORD и ZALLET_ACCOUNT_UUID (см. infra/zallet/rpc.env). Ничего не отправляют.
+ * Проверки против настоящего zallet на этом компьютере. Ничего не отправляют.
+ *
+ * <p>Настройки берутся из переменных окружения, а если их нет — из {@code infra/zallet/rpc.env}
+ * (файл в .gitignore). Ни того, ни другого нет — тесты пропускаются.
  */
-@EnabledIfEnvironmentVariable(named = "ZALLET_RPC_PASSWORD", matches = ".+")
-@EnabledIfEnvironmentVariable(named = "ZALLET_ACCOUNT_UUID", matches = ".+")
 class ZalletLiveTest {
+
+    static final String DEFAULT_ACCOUNT = "fdbe363b-2893-4c05-a9a8-2df82611b1b5";
 
     static final String TERMINAL_UA = RpcZcashWalletTest.UA;
     static final String FAUCET_UA = "utest1pmslle44wr0egglc2ec6dxglu6k3qmca2xkrmpcfr8hl5kqpkt9mwxy5lu00qut7xke3sudxtckm5l0x7f2yk3403peep4hppykhh5jn";
@@ -27,12 +34,42 @@ class ZalletLiveTest {
 
     @BeforeEach
     void connect() {
+        Map<String, String> cfg = config();
+        String password = cfg.get("ZALLET_RPC_PASSWORD");
+        Assumptions.assumeTrue(password != null && !password.isBlank(),
+                "no ZALLET_RPC_PASSWORD and no infra/zallet/rpc.env — live tests skipped");
         rpc = new ZalletRpcClient(
-                System.getenv().getOrDefault("ZALLET_RPC_URL", "http://127.0.0.1:28232"),
-                System.getenv().getOrDefault("ZALLET_RPC_USER", "terminal"),
-                System.getenv("ZALLET_RPC_PASSWORD"),
-                Duration.ofSeconds(30), new ObjectMapper());
-        wallet = new RpcZcashWallet(rpc, System.getenv("ZALLET_ACCOUNT_UUID"), "orchard");
+                cfg.getOrDefault("ZALLET_RPC_URL", "http://127.0.0.1:28232"),
+                cfg.getOrDefault("ZALLET_RPC_USER", "terminal"),
+                password, Duration.ofSeconds(30), new ObjectMapper());
+        wallet = new RpcZcashWallet(rpc, cfg.getOrDefault("ZALLET_ACCOUNT_UUID", DEFAULT_ACCOUNT), "orchard");
+    }
+
+    /** rpc.env (если найден), поверх — переменные окружения. */
+    static Map<String, String> config() {
+        Map<String, String> cfg = new HashMap<>();
+        for (Path p : new Path[] {Path.of("../infra/zallet/rpc.env"), Path.of("infra/zallet/rpc.env")}) {
+            if (Files.isRegularFile(p)) {
+                try {
+                    for (String line : Files.readAllLines(p)) {
+                        int eq = line.indexOf('=');
+                        if (eq > 0 && !line.startsWith("#")) {
+                            cfg.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+                        }
+                    }
+                } catch (IOException e) {
+                    throw new IllegalStateException("cannot read " + p, e);
+                }
+                break;
+            }
+        }
+        for (String k : new String[] {"ZALLET_RPC_URL", "ZALLET_RPC_USER", "ZALLET_RPC_PASSWORD", "ZALLET_ACCOUNT_UUID"}) {
+            String v = System.getenv(k);
+            if (v != null && !v.isBlank()) {
+                cfg.put(k, v);
+            }
+        }
+        return cfg;
     }
 
     @Test

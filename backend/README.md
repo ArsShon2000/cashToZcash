@@ -28,7 +28,7 @@ src/main/resources/
 ## Запуск
 
 ```powershell
-docker compose -f ../infra/docker-compose.yml up -d   # PostgreSQL
+docker compose -f ../infra/docker-compose.yml up -d   # PostgreSQL на 127.0.0.1:5433
 mvn spring-boot:run
 ```
 
@@ -54,4 +54,29 @@ ZEC отправляются только из `CASH_COMMITTED`; переход 
 
 Тесты:
 - `RpcZcashWalletTest` — с поддельным zallet, всегда;
-- `ZalletLiveTest` — против настоящего, только если заданы `ZALLET_RPC_PASSWORD` и `ZALLET_ACCOUNT_UUID`. Ничего не отправляет.
+- `ZalletLiveTest` — против настоящего zallet. Пароль берёт из `../infra/zallet/rpc.env` (или из `ZALLET_RPC_PASSWORD`); без них пропускается. Ничего не отправляет.
+
+## Профили запуска
+
+| `SPRING_PROFILES_ACTIVE` | База | Кошелёк | Когда |
+|---|---|---|---|
+| `dev` | H2 в памяти | mock | разработка без ничего; тестовый перевод с дашборда |
+| `dev,zallet` | H2 в памяти | **настоящий zallet** | проверка с живым кошельком |
+| *(пусто)* | PostgreSQL (Docker, порт 5433) | mock | проверка с настоящей базой |
+| `zallet` | PostgreSQL (Docker, порт 5433) | **настоящий zallet** | как на демо |
+
+Профиль `zallet` сам читает пароль RPC из `../infra/zallet/rpc.env`, поэтому запускать нужно из папки `backend/`
+(в IntelliJ: **Working directory** = `…/cashToZcash/backend`). Вписывать пароль в IntelliJ не нужно.
+
+Проверка связи с кошельком: http://127.0.0.1:8080/actuator/health → `components.zallet`
+(`nodeTip`, `walletTip`, `synced`). Бэкенд слушает только `127.0.0.1`.
+
+Конфигурации IntelliJ лежат в `backend/.run/`: **Backend (mock)**, **Backend (zallet)**, **Backend (postgres)**, **Backend (postgres + zallet)**, **Wallet live test**.
+
+### PostgreSQL
+
+```powershell
+docker compose -f ../infra/docker-compose.yml up -d
+```
+
+Контейнер `terminal-postgres`, порт **5433** (5432 часто занят локальным PostgreSQL), база/логин/пароль `terminal`. Таблицы создаёт Flyway при запуске бэкенда. Другие настройки — через `DB_URL`, `DB_USER`, `DB_PASSWORD`.
