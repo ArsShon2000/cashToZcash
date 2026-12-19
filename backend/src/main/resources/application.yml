@@ -14,6 +14,7 @@ spring:
 
 server:
   port: 8080
+  address: 127.0.0.1   # только этот компьютер; на демо-киоске поменять
 
 terminal:
   cash:
@@ -30,3 +31,8 @@ terminal:
   rate:
     fee-percent: 3
     max-amount-kzt: 50000
+
+management:
+  endpoint:
+    health:
+      show-details: always

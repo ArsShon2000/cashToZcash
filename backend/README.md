@@ -55,3 +55,17 @@ ZEC отправляются только из `CASH_COMMITTED`; переход 
 Тесты:
 - `RpcZcashWalletTest` — с поддельным zallet, всегда;
 - `ZalletLiveTest` — против настоящего, только если заданы `ZALLET_RPC_PASSWORD` и `ZALLET_ACCOUNT_UUID`. Ничего не отправляет.
+
+## Профили запуска
+
+| `SPRING_PROFILES_ACTIVE` | База | Кошелёк | Когда |
+|---|---|---|---|
+| `dev` | H2 в памяти | mock | разработка без ничего; тестовый перевод с дашборда |
+| `dev,zallet` | H2 в памяти | **настоящий zallet** | проверка с живым кошельком |
+| *(пусто)* | PostgreSQL | из `terminal.wallet.mode` | ближе к демо |
+
+Профиль `zallet` сам читает пароль RPC из `../infra/zallet/rpc.env`, поэтому запускать нужно из папки `backend/`
+(в IntelliJ: **Working directory** = `…/cashToZcash/backend`). Вписывать пароль в IntelliJ не нужно.
+
+Проверка связи с кошельком: http://127.0.0.1:8080/actuator/health → `components.zallet`
+(`nodeTip`, `walletTip`, `synced`). Бэкенд слушает только `127.0.0.1`.

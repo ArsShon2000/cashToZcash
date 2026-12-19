@@ -1,0 +1,13 @@
+# Настоящий кошелёк zallet вместо заглушки.
+# Включать вместе с dev:  SPRING_PROFILES_ACTIVE=dev,zallet
+# Пароль RPC читается из infra/zallet/rpc.env (он в .gitignore), вписывать его никуда не нужно.
+# Запуск из папки backend/ (в IntelliJ: Working directory = .../cashToZcash/backend).
+spring:
+  config:
+    import:
+      - optional:file:../infra/zallet/rpc.env[.properties]
+      - optional:file:./infra/zallet/rpc.env[.properties]
+terminal:
+  wallet:
+    mode: rpc
+    account-uuid: ${ZALLET_ACCOUNT_UUID:fdbe363b-2893-4c05-a9a8-2df82611b1b5}
