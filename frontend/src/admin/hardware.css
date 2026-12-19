@@ -1,0 +1,37 @@
+body:has(.hardware) { background: #122829; }
+.hardware {
+  max-width: 1520px;
+  margin: auto;
+  padding: 5vh 6vw;
+  color: #f3faf7;
+  font: 550 clamp(15px, 1.45vw, 28px)/1.4 'Manrope Variable', sans-serif;
+}
+.hardware header, .hardware footer, .hardware section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2vw;
+}
+.hardware h1 { font-size: 2.9em; letter-spacing: -.05em; line-height: 1.1; margin: 7vh 0 2vh; }
+.hardware p { color: #d1dedb; max-width: 58em; margin: 0; }
+.hardware section { margin: 6vh 0; }
+.hardware section > svg { width: 2em; height: 2em; color: #baf1ad; flex: none; }
+.hardware article { display: grid; gap: .34em; }
+.hardware article > svg { width: 1.7em; height: 1.7em; margin-bottom: .3em; }
+.hardware article b { font-size: 1.25em; }
+.hardware article span { color: #c0cfcd; }
+.hardware article + article { margin-top: 1.3em; border-top: 1px dashed #829d94; padding-top: 1em; }
+.hardware section > div { max-width: 33%; }
+.hardware code, .hardware footer b, .hardware article svg { color: #baf1ad; }
+.hardware footer { padding-top: 1em; border-top: 1px solid #66817a; }
+@media(max-width: 760px) {
+  .hardware section { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .hardware section > svg { transform: rotate(90deg); }
+  .hardware section > div { max-width: none; }
+  .hardware h1 { font-size: 2.2em; }
+}
+@media print {
+  @page { size: 16in 9in; margin: 0; }
+  .hardware { print-color-adjust: exact; background: #122829; min-height: 100vh; box-sizing: border-box; }
+  .hardware footer { display: none; }
+}

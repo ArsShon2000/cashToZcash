@@ -1,0 +1,32 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashDispenser.Dispense",
+      "version": "2.0",
+      "requestId": 14
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashDispenser.Dispense",
+      "requestId": 14,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": "unsupportedCommand",
+      "name": "CashDispenser.Dispense",
+      "requestId": 14,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "unsupportedCommand"
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashManagement.GetBankNoteTypes",
+      "version": "2.0",
+      "requestId": 3
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashManagement.GetBankNoteTypes",
+      "requestId": 3,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "CashManagement.GetBankNoteTypes",
+      "requestId": 3,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "success",
+      "items": {
+        "type10000KZT1": {
+          "cashItem": {
+            "currency": "KZT",
+            "noteID": 4,
+            "release": 1,
+            "value": 10000
+          },
+          "enabled": true
+        },
+        "type1000KZT1": {
+          "cashItem": {
+            "currency": "KZT",
+            "noteID": 1,
+            "release": 1,
+            "value": 1000
+          },
+          "enabled": true
+        },
+        "type2000KZT1": {
+          "cashItem": {
+            "currency": "KZT",
+            "noteID": 2,
+            "release": 1,
+            "value": 2000
+          },
+          "enabled": true
+        },
+        "type5000KZT1": {
+          "cashItem": {
+            "currency": "KZT",
+            "noteID": 3,
+            "release": 1,
+            "value": 5000
+          },
+          "enabled": true
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,55 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashIn",
+      "version": "2.0",
+      "requestId": 11
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashIn",
+      "requestId": 11,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.InsertItemsEvent",
+      "requestId": 11,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "action": "jam"
+  },
+  {
+    "header": {
+      "name": "CashManagement.NoteErrorEvent",
+      "requestId": 11,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {
+      "reason": "otherNoteError"
+    }
+  },
+  {
+    "header": {
+      "completionCode": "hardwareError",
+      "name": "CashAcceptor.CashIn",
+      "requestId": 11,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "hardwareError"
+    }
+  }
+]

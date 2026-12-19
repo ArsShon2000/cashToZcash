@@ -1,0 +1,56 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashIn",
+      "version": "2.0",
+      "requestId": 6
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashIn",
+      "requestId": 6,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.InsertItemsEvent",
+      "requestId": 6,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "action": "fake"
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.InputRefuseEvent",
+      "requestId": 6,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {
+      "reason": "counterfeit"
+    }
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "CashAcceptor.CashIn",
+      "requestId": 6,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "success",
+      "items": null
+    }
+  }
+]

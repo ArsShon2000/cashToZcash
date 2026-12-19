@@ -1,0 +1,139 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "Common.Capabilities",
+      "version": "2.0",
+      "requestId": 2
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "Common.Capabilities",
+      "requestId": 2,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "Common.Capabilities",
+      "requestId": 2,
+      "type": "completion",
+      "version": "3.0"
+    },
+    "payload": {
+      "cashAcceptor": {
+        "intermediateStacker": 200,
+        "itemsTakenSensor": true,
+        "maxCashInItems": 1,
+        "positions": [
+          {
+            "position": "inDefault",
+            "shutterControl": true,
+            "usage": {
+              "in": true
+            }
+          },
+          {
+            "itemsTakenSensor": true,
+            "position": "outDefault",
+            "presentControl": true,
+            "usage": {
+              "refuse": true,
+              "rollback": true
+            }
+          }
+        ],
+        "shutterControl": true,
+        "type": "selfServiceBill"
+      },
+      "completionCode": "success",
+      "interfaces": [
+        {
+          "commands": {
+            "Common.Cancel": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "Common.Capabilities": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "Common.Status": {
+              "versions": [
+                "2.0"
+              ]
+            }
+          },
+          "events": {},
+          "name": "Common"
+        },
+        {
+          "commands": {
+            "CashAcceptor.CashIn": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "CashAcceptor.CashInEnd": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "CashAcceptor.CashInRollback": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "CashAcceptor.CashInStart": {
+              "versions": [
+                "2.0"
+              ]
+            }
+          },
+          "events": {
+            "CashAcceptor.InputRefuseEvent": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "CashAcceptor.InsertItemsEvent": {
+              "versions": [
+                "2.0"
+              ]
+            }
+          },
+          "name": "CashAcceptor"
+        },
+        {
+          "commands": {
+            "CashManagement.GetBankNoteTypes": {
+              "versions": [
+                "2.0"
+              ]
+            }
+          },
+          "events": {
+            "CashManagement.ItemsTakenEvent": {
+              "versions": [
+                "2.0"
+              ]
+            },
+            "CashManagement.NoteErrorEvent": {
+              "versions": [
+                "2.0"
+              ]
+            }
+          },
+          "name": "CashManagement"
+        }
+      ]
+    }
+  }
+]

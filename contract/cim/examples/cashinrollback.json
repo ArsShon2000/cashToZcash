@@ -1,0 +1,42 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashInRollback",
+      "version": "2.0",
+      "requestId": 13
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashInRollback",
+      "requestId": 13,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "CashAcceptor.CashInRollback",
+      "requestId": 13,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "success"
+    }
+  },
+  {
+    "header": {
+      "name": "CashManagement.ItemsTakenEvent",
+      "type": "unsolicited",
+      "version": "2.0"
+    },
+    "payload": {
+      "position": "outDefault"
+    }
+  }
+]

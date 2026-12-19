@@ -11,11 +11,19 @@ src/
 └── shared/   общие компоненты, типы API, форматирование денег
 ```
 
-Стек: React Router, Zustand, @yudiel/react-qr-scanner.
+Пульт использует React Router и браузерный WebSocket. Zustand и QR-сканер запланированы для киоска.
 
-## Создание проекта (один раз)
+## Запуск пульта
+
+Нужен Node.js 22.13+ и [запущенный CIM-сервис](../cim-service/README.md).
+Из папки frontend выполните
 
 ```powershell
-npm create vite@latest . -- --template react-ts
-npm install react-router-dom zustand @yudiel/react-qr-scanner
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
+
+Откройте [пульт](http://127.0.0.1:5173/panel). Для активации кнопок нужен CashIn от
+Java или демо-клиента. На ноутбуке откройте [управление](http://127.0.0.1:5173/admin)
+и нажмите «Начать приём». Ссылка «Архитектура» открывает экран для показа /hardware. Пока киоск в разработке, на / размещена ссылка на пульт.
+Сборка с проверкой TypeScript выполняется командой `npm run build`.

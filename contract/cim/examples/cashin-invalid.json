@@ -1,0 +1,57 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashIn",
+      "version": "2.0",
+      "requestId": 7
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashIn",
+      "requestId": 7,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.InsertItemsEvent",
+      "requestId": 7,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "action": "insert",
+    "denomination": 3000
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.InputRefuseEvent",
+      "requestId": 7,
+      "type": "event",
+      "version": "2.0"
+    },
+    "payload": {
+      "reason": "invalidBill"
+    }
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "CashAcceptor.CashIn",
+      "requestId": 7,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "success",
+      "items": null
+    }
+  }
+]

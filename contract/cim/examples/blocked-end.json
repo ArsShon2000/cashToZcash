@@ -1,0 +1,32 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashInEnd",
+      "version": "2.0",
+      "requestId": 12
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashInEnd",
+      "requestId": 12,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": "hardwareError",
+      "name": "CashAcceptor.CashInEnd",
+      "requestId": 12,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "hardwareError"
+    }
+  }
+]
