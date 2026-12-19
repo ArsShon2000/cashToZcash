@@ -10,8 +10,8 @@ CREATE TABLE transactions (
     operation_id    VARCHAR(100),
     txid            VARCHAR(64),
     error           TEXT,
-    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+    created_at      TIMESTAMP WITH TIME ZONE  NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP WITH TIME ZONE  NOT NULL DEFAULT now()
 );
 CREATE INDEX transactions_state_idx ON transactions (state);
 
@@ -22,7 +22,7 @@ CREATE TABLE transaction_notes (
     denomination_kzt INTEGER,
     accepted         BOOLEAN     NOT NULL,
     reason           VARCHAR(200),
-    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
 -- Журнал переходов состояний и событий (для отладки и демо).
@@ -32,7 +32,7 @@ CREATE TABLE transaction_events (
     from_state     VARCHAR(20),
     to_state       VARCHAR(20),
     type           VARCHAR(40) NOT NULL,
-    payload        JSONB,
-    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    payload        TEXT,          -- JSON строкой
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 CREATE INDEX transaction_events_tx_idx ON transaction_events (transaction_id);
