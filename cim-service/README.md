@@ -1,10 +1,156 @@
-# cim-service — C++, виртуальный купюроприёмник (XFS4IoT CIM)
+# Виртуальный CashAcceptor для Cash → ZEC
 
-Реализует **только CIM** (CashAcceptor / CashManagement) из XFS4IoT, CWA 17852. Физического устройства нет: купюры «вставляются» с пульта `/panel`.
+C++17, IXWebSocket и nlohmann/json. Сервис имитирует одно устройство, принимающее
+1 000, 2 000, 5 000 и 10 000 ₸. Сумма хранится во временном накопителе (escrow)
+до подтверждения или возврата. Кассета и накопитель существуют только в памяти.
+Это демо без физического устройства, кошелька и реальных расчётов.
 
-| Порт | Кто подключается | Что |
-|---|---|---|
-| `5846` — `ws://127.0.0.1:5846/xfs4iot/v1.0` | Java backend | XFS4IoT: CashInStart, CashIn, CashInEnd, CashInRollback, GetBankNoteTypes, Common.Status |
-| `5847` — `ws://<host>:5847/sim` | пульт `/panel` | `{"action":"insert","denomination":5000}`, `fake`, `jam` |
+## Запуск на Windows
 
-Примеры сообщений: [`../contract/cim/`](../contract/cim/). Стек и структура — на усмотрение Арса (предложение: CMake, IXWebSocket или Boost.Beast, nlohmann/json).
+Из корня репозитория в Developer PowerShell for Visual Studio с компонентами
+Desktop development with C++ и CMake 3.24+. При первой сборке нужен доступ к GitHub.
+
+```powershell
+cmake -S cim-service -B cim-service/build
+cmake --build cim-service/build --config Release --parallel
+.\cim-service\build\Release\cim-service.exe
+```
+
+Для одноконфигурационного генератора (например, Ninja) файл находится прямо в build.
+На Linux команды сборки такие же, запуск через ./cim-service/build/cim-service.
+
+Для разработки во втором терминале запустите [пульт](../frontend/README.md) на Node.js 22.13+.
+
+```powershell
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+## Демонстрация без Java
+
+Откройте [управление](http://127.0.0.1:5173/admin) на ноутбуке.
+Нажмите «Начать приём», затем откройте [пульт](http://127.0.0.1:5173/panel)
+в другой вкладке или на телефоне. Сохраняйте вкладку управления открытой.
+
+1. Вставьте 2 000 и 5 000 ₸. Нажмите «Фальшивка». В накопителе останется 7 000 ₸.
+2. В управлении нажмите «Подтвердить». В кассету попадут две купюры. Раскройте CashInEnd в журнале.
+3. Начните новый приём, внесите 1 000 ₸ и нажмите «Замятие». Подтверждение заблокировано.
+4. Нажмите «Вернуть купюры» в той же вкладке управления. Кассета не изменится.
+   После возврата можно начать следующий приём.
+
+Управление само играет роль клиента Java. Журнал показывает последние 150 кадров
+этой вкладки, включая команды, подтверждения и события. Если транзакцию открыл
+другой клиент, завершить её может только он. Не запускайте параллельно второй приём.
+
+## Запуск перед выступлением
+
+Заранее соберите C++ и выполните из корня `npm --prefix frontend ci` и
+`npm --prefix frontend run build`. При закрытых процессах CIM и Vite запустите
+`node cim-service/run-demo.mjs`. Он запускает оба процесса и печатает адреса.
+Ctrl+C останавливает демо. Интернет после сборки не требуется.
+
+Для показа с телефона используйте `node cim-service/run-demo.mjs --lan`.
+Подключите оба устройства к одной точке доступа и откройте напечатанный адрес
+пульта на телефоне. На ноутбуке используйте 127.0.0.1 для /admin.
+Если сеть изолирует клиентов, откройте две вкладки на ноутбуке.
+[Слайд для показа](http://127.0.0.1:5173/hardware) работает в полноэкранном режиме
+браузера и отображает сумму. Печать в PDF скрывает меняющийся счётчик.
+
+## Альтернатива для терминала
+
+Вместо /admin запустите из корня консольного клиента.
+
+```powershell
+node cim-service/demo.mjs
+```
+
+1. Введите `start`. После команды CashIn на пульте станут активны кнопки.
+2. Вставьте купюры. Попробуйте «Фальшивка». Сумма останется прежней.
+3. Введите `end` для фиксации или `back` для возврата. После «Замятие» нужен `back`.
+4. Повторите с `start`. Для выхода нажмите Ctrl+C.
+
+Для телефона в доверенной сети запустите сервис с флагом `--lan`, а Vite
+через `npm run dev -- --host 0.0.0.0`. Откройте http://IP-компьютера:5173/panel.
+Пульт работает без авторизации. Любой с доступом к порту 5847 может имитировать купюры.
+Не подключайте симулятор к реальным выплатам.
+
+## Подключение клиента
+
+- Java подключается к `ws://127.0.0.1:5846/xfs4iot/v1.0`. Также принимается путь
+  `/xfs4iot/v1.0/cashacceptor`. Соединение сохраняется на всю транзакцию.
+- Пульт подключается к `ws://<host>:5847/sim`. По умолчанию оба порта локальные.
+- Каждый запрос — отдельное текстовое JSON-сообщение до 16 КиБ. Используйте
+  положительный возрастающий requestId. header.timeout задаётся в мс, 0 отключает таймаут CashIn.
+
+```json
+{"header":{"type":"command","name":"CashAcceptor.CashInStart","requestId":1,"version":"2.0"},"payload":{}}
+```
+
+Сначала приходит acknowledge. Если в header.status указана ошибка, completion не будет.
+Иначе дождитесь completion с тем же requestId. По CWA 17852 успех обозначается
+header.completionCode = null. Для совместимости с примером команды сервис также
+передаёт payload.completionCode = "success" или код ошибки.
+При commandErrorCode читайте payload.errorCode.
+
+| Команда | Поведение |
+| --- | --- |
+| Common.Capabilities | Поддерживаемые команды, события, позиции и ёмкость накопителя. Версия ответа 3.0 |
+| Common.Status | common.device и cashAcceptor. Версия ответа 3.0 |
+| CashManagement.GetBankNoteTypes | Справочник items с полями cashItem.value, currency, noteID и enabled |
+| CashAcceptor.CashInStart | Открывает одну сессию. Повторный запуск возвращает cashInActive |
+| CashAcceptor.CashIn | InsertItemsEvent означает готовность. Одна попытка на запрос. Для следующей купюры повторите CashIn |
+| Common.Cancel | requestIds или null отменяет ожидание на этом соединении, сохраняя накопитель |
+| CashAcceptor.CashInEnd | Переносит купюры в кассету. storage.unit1.deposited содержит счётчики только этой сессии. При noItems сессия остаётся открытой |
+| CashAcceptor.CashInRollback | Возвращает купюры, снимает замятие. Если купюры были, следует CashManagement.ItemsTakenEvent без requestId |
+
+Пример ответа на одну принятую купюру в 5 000 ₸.
+
+```json
+{"header":{"type":"completion","name":"CashAcceptor.CashIn","version":"2.0","requestId":2,"completionCode":null},"payload":{"completionCode":"success","items":{"type5000KZT1":{"fit":1}}}}
+```
+
+Суммируйте fit × cashItem.value по ключу из справочника. После InputRefuseEvent
+(counterfeit или invalidBill) приходит успешный CashIn с items = null, зачислять нечего.
+Замятие вызывает CashManagement.NoteErrorEvent с otherNoteError, завершает CashIn с hardwareError и блокирует CashInEnd до возврата.
+При timeOut накопитель сохраняется. Если End или Rollback пришёл во время ожидания,
+незаконченный CashIn получит canceled. При разрыве связи с владельцем сервис
+имитирует возврат незавершённого взноса. Разрыв после фиксации не отменяет её.
+
+## Протокол пульта
+
+```jsonl
+{"action":"insert","denomination":5000}
+{"action":"fake"}
+{"action":"jam"}
+```
+
+Сервис принимает браузерные подключения на стандартных портах Vite 5173 и 4173.
+Сервис отправляет состояние при подключении и изменениях. Кнопки активны при ready = true.
+Некорректное действие возвращает event = error и поле reason.
+
+```json
+{"event":"state","cashInActive":true,"ready":true,"escrow":[5000,2000],"jammed":false,"refusal":"","capacity":200,"cassette":{"1000":2}}
+```
+
+## Устройство и интеграция
+
+- [IBillValidator](src/device/IBillValidator.hpp) отделяет управление устройством от WebSocket.
+  [VirtualValidator](src/device/VirtualValidator.cpp) обрабатывает виртуальные купюры.
+  Вместимость накопителя для демо выбрана в 200 купюр. После заполнения разрешены
+  подтверждение и возврат. Счётчики кассеты хранятся до перезапуска процесса.
+- [SerialValidator](src/device/SerialValidator.hpp) — заготовка. Флаг `--serial COM3`
+  завершает программу с кодом 2. После выбора модели понадобятся настройка порта,
+  протокол и таблица каналов KZT, обработка ответов на приём, укладку и возврат,
+  сверка состояния после разрыва и испытания на устройстве. Только после этого можно
+  подключить адаптер к обработчику XFS4IoT и отключить endpoint /sim.
+- Вне сети запустите `ctest --test-dir cim-service/build -C Release --output-on-failure`.
+  Для проверки Java 21 см. [примеры обмена](../contract/cim/README.md).
+
+## Границы реализации
+
+Реализовано подмножество [CWA 17852](https://www.cencenelec.eu/media/CEN-CENELEC/AreasOfWork/CEN%20sectors/Digital%20Society/CWA%20Download%20Area/XFS/CWA17852/cwa17852_release_2024-03.pdf)
+для демо (разделы 4, 6, 8, 10). Ориентир — [KAL XFS4IoT SP-Dev](https://github.com/KAL-ATM-Software/KAL_XFS4IoT_SP-Dev).
+Нет выдачи наличных, рециклинга, настройки лимитов, обнаружения сервисов, согласования
+версий, полного набора команд Common/Storage и восстановления после сбоя.
+Для интеграции с киоском потребуется Java-клиент в backend.

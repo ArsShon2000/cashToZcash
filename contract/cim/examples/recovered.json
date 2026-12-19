@@ -1,0 +1,40 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "Common.Status",
+      "version": "2.0",
+      "requestId": 15
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "Common.Status",
+      "requestId": 15,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "Common.Status",
+      "requestId": 15,
+      "type": "completion",
+      "version": "3.0"
+    },
+    "payload": {
+      "cashAcceptor": {
+        "banknoteReader": "ok",
+        "intermediateStacker": "empty",
+        "stackerItems": "noItems"
+      },
+      "common": {
+        "device": "online"
+      },
+      "completionCode": "success"
+    }
+  }
+]

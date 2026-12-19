@@ -1,0 +1,41 @@
+[
+  {
+    "header": {
+      "type": "command",
+      "name": "CashAcceptor.CashInEnd",
+      "version": "2.0",
+      "requestId": 8
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "name": "CashAcceptor.CashInEnd",
+      "requestId": 8,
+      "type": "acknowledge",
+      "version": "2.0"
+    },
+    "payload": {}
+  },
+  {
+    "header": {
+      "completionCode": null,
+      "name": "CashAcceptor.CashInEnd",
+      "requestId": 8,
+      "type": "completion",
+      "version": "2.0"
+    },
+    "payload": {
+      "completionCode": "success",
+      "storage": {
+        "unit1": {
+          "deposited": {
+            "type5000KZT1": {
+              "fit": 1
+            }
+          }
+        }
+      }
+    }
+  }
+]

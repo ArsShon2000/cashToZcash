@@ -50,6 +50,10 @@ cd frontend; npm install; npm run dev
 node tools/dashboard/server.js
 ```
 
+Для отдельной демонстрации купюроприёмника и пульта без Java, Docker и кошелька
+см. [запуск CIM и демо-клиента](cim-service/README.md). Для пульта нужен Node.js 22.13+.
+После сборки запустите `node cim-service/run-demo.mjs`, откройте [управление](http://127.0.0.1:5173/admin) и [пульт](http://127.0.0.1:5173/panel). Для телефона добавьте `--lan`.
+
 Режимы backend переключаются в `backend/src/main/resources/application.yml`:
 - `terminal.cash.mode`: `mock` (без C++ сервиса) или `cim`;
 - `terminal.wallet.mode`: `mock` (без ноды) или `rpc` (настоящий zallet).
