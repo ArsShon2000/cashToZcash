@@ -1,5 +1,5 @@
 # CI: на каждый пуш и pull request собирает части проекта и гоняет тесты.
-# Ничего не деплоит. Live-тест кошелька здесь пропускается сам: на GitHub нет infra/zallet/rpc.env.
+# Ничего не деплоит. Live-тесты кошелька и купюроприёмника здесь пропускаются сами: на GitHub нет zallet и cim-service.
 name: CI
 
 on:
@@ -16,8 +16,26 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (Java 21, Maven)
+    name: Backend (Java 21, Maven, PostgreSQL)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: terminal
+          POSTGRES_USER: terminal
+          POSTGRES_PASSWORD: terminal
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U terminal -d terminal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5433/terminal
+      DB_USER: terminal
+      DB_PASSWORD: terminal
     defaults:
       run:
         working-directory: backend

@@ -1,8 +1,18 @@
+# Тесты работают с тем же PostgreSQL, что и приложение (Docker, 127.0.0.1:5433; в CI — сервис postgres),
+# но в отдельной схеме "test": перед запуском она очищается и создаётся заново (см. TestDatabaseConfig).
 spring:
   datasource:
-    url: jdbc:h2:mem:terminal;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
-    username: sa
-    password: ""
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/terminal}?currentSchema=test
+    username: ${DB_USER:terminal}
+    password: ${DB_PASSWORD:terminal}
+  flyway:
+    schemas: test
+    default-schema: test
+    clean-disabled: false
+  jpa:
+    properties:
+      hibernate:
+        default_schema: test
 terminal:
   payout:
     async: false
