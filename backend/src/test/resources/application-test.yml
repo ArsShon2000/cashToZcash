@@ -6,3 +6,7 @@ spring:
 terminal:
   payout:
     async: false
+  rate:
+    source: fixed
+    kzt-per-zec: 150000
+    fee-percent: 3

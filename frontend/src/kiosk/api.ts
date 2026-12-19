@@ -5,9 +5,13 @@ export interface Tx {
   state: TxState
   address: string
   amountKzt: number
+  feePercent: number
+  feeKzt: number
+  netKzt: number
   amountZec: string
   amountZecFinal: boolean
   kztPerZec: number
+  rateSource: string
   txid: string | null
   explorerUrl: string | null
   error: string | null
@@ -40,7 +44,18 @@ export const getActiveTx = async (): Promise<Tx | null> => {
   return res.status === 200 ? res.json() : null
 }
 export const confirmTx = (id: string) => call<Tx>('POST', `/api/tx/${id}/confirm`)
-export const getRate = () => call<{ kztPerZec: number; maxAmountKzt: number }>('GET', '/api/rate')
+export interface RateInfo {
+  kztPerZec: number
+  source: string
+  updatedAt: string | null
+  fixed: boolean
+  feePercent: number
+  maxAmountKzt: number
+}
+export const getRate = () => call<RateInfo>('GET', '/api/rate')
+
+export const rateSourceName = (s: string) =>
+  s === 'coingecko' ? 'CoinGecko' : s === 'binance×nbk' ? 'Binance × Нацбанк РК' : 'фиксированный'
 
 export interface TxEvent {
   type: string

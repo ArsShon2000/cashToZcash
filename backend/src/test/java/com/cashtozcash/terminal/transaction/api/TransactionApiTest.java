@@ -40,7 +40,9 @@ class TransactionApiTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/tx/" + id))
                 .andExpect(jsonPath("$.amountKzt").value(5000))
-                .andExpect(jsonPath("$.amountZec").value("0.03333333"))
+                .andExpect(jsonPath("$.feeKzt").value(150))
+                .andExpect(jsonPath("$.netKzt").value(4850))
+                .andExpect(jsonPath("$.amountZec").value("0.03233333"))
                 .andExpect(jsonPath("$.amountZecFinal").value(false));
 
         mvc.perform(post("/api/tx/" + id + "/confirm")).andExpect(status().isAccepted());
@@ -60,6 +62,9 @@ class TransactionApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
         mvc.perform(get("/api/tx/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/rate")).andExpect(jsonPath("$.kztPerZec").value(150000));
+        mvc.perform(get("/api/rate"))
+                .andExpect(jsonPath("$.kztPerZec").value(150000))
+                .andExpect(jsonPath("$.feePercent").value(3))
+                .andExpect(jsonPath("$.source").value("fixed"));
     }
 }

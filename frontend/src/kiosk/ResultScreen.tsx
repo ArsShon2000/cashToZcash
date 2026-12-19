@@ -50,6 +50,8 @@ export function ResultScreen({ tx: initial, onFinish }: { tx: Tx; onFinish: () =
         <p className="kiosk-muted">Проверьте кошелёк через 1–3 минуты.</p>
         <dl className="kiosk-kv">
           <dt>Внесено</dt><dd>{format(tx.amountKzt)} ₸</dd>
+          <dt>Комиссия</dt><dd>{format(tx.feeKzt)} ₸</dd>
+          <dt>Курс</dt><dd>1 ZEC = {format(Math.round(tx.kztPerZec))} ₸</dd>
           <dt>txid</dt><dd><code>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</code>
             <button className="kiosk-icon" onClick={copy} aria-label="Скопировать txid">{copied ? <Check size={16}/> : <Copy size={16}/>}</button></dd>
         </dl>
