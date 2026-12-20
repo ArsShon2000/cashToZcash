@@ -28,6 +28,9 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
 
     Optional<TransactionEntity> findFirstByStateInOrderByCreatedAtDesc(Collection<TxState> states);
 
+    /** Отправленные, но ещё не попавшие в блок транзакции (для ConfirmationWatcher). */
+    List<TransactionEntity> findByStateAndMinedHeightIsNullAndTxidIsNotNullAndUpdatedAtAfter(TxState state, Instant after);
+
     /** Последние операции (для админки). */
     List<TransactionEntity> findAllByOrderByCreatedAtDesc(Pageable page);
 

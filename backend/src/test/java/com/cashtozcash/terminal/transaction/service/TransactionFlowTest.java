@@ -40,6 +40,7 @@ class TransactionFlowTest {
     @Autowired TransactionService service;
     @Autowired TransactionRepository txs;
     @Autowired MockCashAcceptor cash;
+    @Autowired ConfirmationWatcher watcher;
     @MockitoSpyBean ZcashWallet wallet;
 
     @AfterEach
@@ -133,6 +134,35 @@ class TransactionFlowTest {
         assertThat(t.getError()).contains("синхронизируется");
         assertThat(t.getAmountKzt()).isEqualTo(2000);
         assertThat(types(id)).endsWith("SENDING", "ERROR");
+    }
+
+    // ------------------------------------------------------------------ подтверждение в блоке (mock-нода: сразу)
+
+    @Test
+    void sentTransactionGetsMinedOnce() {
+        UUID id = service.create(UA).getId();
+        cash.insert(id, 5000);
+        service.confirm(id);
+        assertThat(service.get(id).getMinedHeight()).isNull();
+
+        watcher.check();
+        TransactionEntity t = service.get(id);
+        assertThat(t.getMinedHeight()).isNotNull().isGreaterThan(1_000_000);
+        assertThat(t.getMinedAt()).isNotNull();
+        assertThat(types(id)).endsWith("DONE", "MINED");
+        assertThat(payload(id, "MINED")).contains("\"height\":" + t.getMinedHeight()).contains("secondsFromConfirm");
+
+        watcher.check();                                               // второй раз ничего не пишет
+        assertThat(types(id).stream().filter("MINED"::equals)).hasSize(1);
+    }
+
+    @Test
+    void timeToBlockIgnoresMinerClockUnlessSeenMuchLater() {
+        Instant confirm = Instant.parse("2026-12-20T08:06:24Z");
+        // майнер поставил блоку время через 3 с, а терминал увидел блок через 83 с — верим терминалу
+        assertThat(TransactionService.secondsUntilBlock(confirm, confirm.plusSeconds(3), confirm.plusSeconds(83))).isEqualTo(83);
+        // бэкенд был выключен и увидел блок через 20 мин — берём время блока
+        assertThat(TransactionService.secondsUntilBlock(confirm, confirm.plusSeconds(70), confirm.plusSeconds(1200))).isEqualTo(70);
     }
 
     // ------------------------------------------------------------------ таймаут бездействия (terminal.idle.timeout = 120 с)

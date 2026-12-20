@@ -189,6 +189,39 @@ public class TransactionService implements CashEventListener {
         return events.findByTransactionIdOrderByIdAsc(id);
     }
 
+    // ------------------------------------------------------------------ подтверждение в блоке
+
+    /**
+     * Транзакция операции вошла в блок: запоминаем блок и пишем событие MINED с тем, сколько прошло от нажатия
+     * «Подтвердить» и от отправки в сеть до блока. Считаем по моменту, когда терминал увидел блок (опрос раз в 5 с):
+     * время блока ставит майнер, в testnet оно бывает на минуту раньше настоящего. Время блока берём, только если
+     * терминал увидел блок сильно позже (бэкенд был выключен).
+     */
+    public synchronized void markMined(UUID id, int height, Instant blockTime) {
+        TransactionEntity tx = get(id);
+        if (tx.getState() != TxState.COMPLETED || tx.getMinedHeight() != null) {
+            return;
+        }
+        Instant now = Instant.now();
+        tx.mined(height, blockTime);
+        txs.save(tx);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("height", height);
+        p.put("blockTime", blockTime.toString());
+        List<TransactionEventEntity> history = events.findByTransactionIdOrderByIdAsc(id);
+        history.stream().filter(e -> e.getType().equals("CASH_COMMITTED")).findFirst()
+                .ifPresent(e -> p.put("secondsFromConfirm", secondsUntilBlock(e.getCreatedAt(), blockTime, now)));
+        history.stream().filter(e -> e.getType().equals("DONE")).findFirst()
+                .ifPresent(e -> p.put("secondsFromSend", secondsUntilBlock(e.getCreatedAt(), blockTime, now)));
+        record(tx, TxState.COMPLETED, "MINED", p);
+    }
+
+    static long secondsUntilBlock(Instant from, Instant blockTime, Instant seenAt) {
+        boolean seenLate = Duration.between(blockTime, seenAt).compareTo(Duration.ofMinutes(5)) > 0;
+        Instant to = seenLate && blockTime.isAfter(from) ? blockTime : seenAt;
+        return Math.max(0, Duration.between(from, to).toSeconds());
+    }
+
     // ------------------------------------------------------------------ таймаут бездействия
 
     /** Клиент касается экрана: откладываем закрытие операции. */

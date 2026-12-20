@@ -47,6 +47,14 @@ public class TransactionEntity {
     @Column(name = "max_amount_kzt")
     private Integer maxAmountKzt;
 
+    /** Блок, в который вошла отправленная транзакция; null — ещё не вошла. */
+    @Column(name = "mined_height")
+    private Integer minedHeight;
+
+    /** Время этого блока (по часам майнера). */
+    @Column(name = "mined_at")
+    private Instant minedAt;
+
     @Column(name = "amount_zatoshi")
     private Long amountZatoshi;
 
@@ -93,6 +101,9 @@ public class TransactionEntity {
     public void setState(TxState state) { this.state = state; }
     public void setMaxAmountKzt(Integer kzt) { maxAmountKzt = kzt; }
     public Integer getMaxAmountKzt() { return maxAmountKzt; }
+    public void mined(int height, Instant at) { minedHeight = height; minedAt = at; }
+    public Integer getMinedHeight() { return minedHeight; }
+    public Instant getMinedAt() { return minedAt; }
 
     public UUID getId() { return id; }
     public TxState getState() { return state; }

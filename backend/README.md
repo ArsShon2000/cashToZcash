@@ -118,7 +118,7 @@ CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
 | `POST /api/tx {"address":"utest1…"}` | проверить адрес, открыть приём купюр (одна операция за раз) |
 | `GET /api/tx/active` | открытая операция или 204 — киоск восстанавливает её после перезагрузки |
 | `GET /api/tx/{id}` | состояние: внесено ₸, сколько ZEC, txid |
-| `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK`, `IDLE_TIMEOUT` |
+| `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK`, `IDLE_TIMEOUT`, `INSUFFICIENT_FUNDS`, `MINED` |
 | `POST /api/tx/{id}/confirm` | `CashInEnd` → курс фиксируется → выдача ZEC (в фоне) |
 | `POST /api/tx/{id}/cancel` | `CashInRollback`, купюры возвращаются |
 | `POST /api/tx/{id}/touch` | клиент ещё здесь: отложить закрытие по бездействию |
@@ -141,6 +141,20 @@ CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
 Расчёт: `комиссия = round(KZT × 3 %)`, `к выдаче = ⌊(KZT − комиссия) × 10⁸ / курс⌋` zatoshi (вниз).
 Курс и комиссия фиксируются в операции при подтверждении (`rate_kzt_per_zec`, `rate_source`, `fee_percent`, `fee_kzt`).
 Комиссию сети Zcash (ZIP 317, ~0,0001 ZEC) платит кошелёк терминала сверху — клиент получает ровно показанную сумму.
+
+### Подтверждение в блоке (`terminal.chain.*`)
+
+После отправки `ConfirmationWatcher` каждые `check` (5 с) спрашивает ноду Zebra (`getrawtransaction txid 1`),
+вошла ли транзакция в блок. Как только вошла — в операции появляются `mined_height` / `mined_at`
+(`TxView.minedHeight`), а в поток событий уходит `MINED`:
+
+```json
+{ "height": 4765201, "blockTime": "2026-12-20T08:06:27Z", "secondsFromConfirm": 83, "secondsFromSend": 80 }
+```
+
+Секунды считаются до момента, когда терминал увидел блок (точность — интервал опроса): время блока ставит майнер,
+в testnet оно бывает на минуту раньше настоящего. Киоск показывает «Ждём блок… N с» → «В блоке 4 765 201 · за 83 с». В режиме mock «блок» наступает через
+`mock-delay` (20 с). Следит за операциями последних `watch-for` (6 ч).
 
 ### Проверка баланса (`terminal.payout.*`)
 
