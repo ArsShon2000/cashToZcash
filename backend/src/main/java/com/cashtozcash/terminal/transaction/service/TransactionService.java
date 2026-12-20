@@ -22,17 +22,20 @@ import com.cashtozcash.terminal.transaction.persistence.TransactionRepository;
 import com.cashtozcash.terminal.wallet.WalletNotReadyException;
 import com.cashtozcash.terminal.wallet.ZcashWallet;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
@@ -45,6 +48,7 @@ import org.springframework.stereotype.Service;
  *
  * Правила: ZEC отправляются только после CashInEnd (CASH_COMMITTED) и ровно один раз — переход
  * CASH_COMMITTED → SENDING атомарный в БД. Одновременно открыта только одна операция: терминал один.
+ * Брошенная клиентом операция закрывается по таймауту бездействия ({@link #closeIdle}).
  */
 @Service
 public class TransactionService implements CashEventListener {
@@ -61,11 +65,15 @@ public class TransactionService implements CashEventListener {
     private final ApplicationEventPublisher publisher;
     private final Executor payoutExecutor;
     private final ObjectMapper mapper;
+    private final IdleProperties idle;
+    /** Последнее действие клиента по открытой операции. После перезапуска — время последнего изменения операции. */
+    private final Map<UUID, Instant> lastActivity = new ConcurrentHashMap<>();
 
     public TransactionService(TransactionRepository txs, TransactionNoteRepository notes,
             TransactionEventRepository events, CashAcceptor cash, ZcashWallet wallet, RateService rates,
             ApplicationEventPublisher publisher, @Qualifier("payoutExecutor") Executor payoutExecutor,
-            ObjectMapper mapper) {
+            ObjectMapper mapper, IdleProperties idle) {
+        this.idle = idle;
         this.txs = txs;
         this.notes = notes;
         this.events = events;
@@ -96,6 +104,7 @@ public class TransactionService implements CashEventListener {
             transition(tx, ROLLED_BACK, "DEVICE_ERROR", Map.of("message", e.getMessage()));
             throw e;
         }
+        lastActivity.put(tx.getId(), Instant.now());
         transition(tx, ACCEPTING, "CASH_IN_STARTED", Map.of("maxAmountKzt", rates.maxAmountKzt()));
         return tx;
     }
@@ -167,6 +176,81 @@ public class TransactionService implements CashEventListener {
         return events.findByTransactionIdOrderByIdAsc(id);
     }
 
+    // ------------------------------------------------------------------ таймаут бездействия
+
+    /** Клиент касается экрана: откладываем закрытие операции. */
+    public synchronized TransactionEntity touch(UUID id) {
+        TransactionEntity tx = get(id);
+        if (ACTIVE.contains(tx.getState())) {
+            lastActivity.put(id, Instant.now());
+        }
+        return tx;
+    }
+
+    /** Сколько секунд осталось до закрытия открытой операции; null — операция уже не открыта. */
+    public Long idleSecondsLeft(TransactionEntity tx) {
+        if (!ACTIVE.contains(tx.getState())) {
+            return null;
+        }
+        long left = Duration.between(Instant.now(), idleDeadline(tx)).toSeconds();
+        return Math.max(0, left);
+    }
+
+    public IdleProperties idle() {
+        return idle;
+    }
+
+    @Scheduled(fixedDelayString = "${terminal.idle.check:5s}", initialDelayString = "${terminal.idle.check:5s}")
+    void closeIdleOperations() {
+        try {
+            closeIdle(Instant.now());
+        } catch (RuntimeException e) {
+            log.error("idle check failed", e);
+        }
+    }
+
+    /**
+     * Закрывает брошенную операцию: без купюр — отменяет, с купюрами — подтверждает и отправляет ZEC на введённый
+     * адрес (адрес и сумма известны, так деньги клиента не достанутся следующему). Если сумма больше лимита, отправить
+     * нельзя — купюры возвращаются.
+     */
+    synchronized void closeIdle(Instant now) {
+        Optional<TransactionEntity> open = active();
+        if (open.isEmpty()) {
+            return;
+        }
+        TransactionEntity tx = open.get();
+        UUID id = tx.getId();
+        if (now.isBefore(idleDeadline(tx))) {
+            return;
+        }
+        int amount = tx.getAmountKzt();
+        String action = amount <= 0 ? "CANCEL" : amount > rates.maxAmountKzt() ? "RETURN" : "SEND";
+        long idleSeconds = Duration.between(lastActivityOf(tx), now).toSeconds();
+        log.info("operation {} idle for {} s, amount {} ₸ → {}", id, idleSeconds, amount, action);
+        record(tx, tx.getState(), "IDLE_TIMEOUT", Map.of("action", action, "idleSeconds", idleSeconds, "amountKzt", amount));
+        try {
+            if (action.equals("SEND")) {
+                confirm(id);
+            } else {
+                cancel(id);
+            }
+        } catch (RuntimeException e) {
+            // Устройство не ответило — попробуем снова через ещё один таймаут.
+            log.warn("idle {} of {} failed: {}", action, id, e.getMessage());
+            lastActivity.put(id, now);
+        }
+    }
+
+    private Instant idleDeadline(TransactionEntity tx) {
+        return lastActivityOf(tx).plus(idle.timeout());
+    }
+
+    private Instant lastActivityOf(TransactionEntity tx) {
+        Instant updated = tx.getUpdatedAt() == null ? tx.getCreatedAt() : tx.getUpdatedAt();
+        return lastActivity.getOrDefault(tx.getId(), updated);
+    }
+
     /** Сколько ZEC клиент получит за текущую сумму (за вычетом комиссии) — для экрана «Вставьте купюры». */
     public String quoteZec(int amountKzt) {
         return rates.quote(amountKzt).amountZec();
@@ -181,6 +265,7 @@ public class TransactionService implements CashEventListener {
             log.warn("note {} ₸ for {} in state {} ignored", denominationKzt, txId, tx.getState());
             return;
         }
+        lastActivity.put(txId, Instant.now());
         tx.addKzt(denominationKzt);
         txs.save(tx);
         notes.save(new TransactionNoteEntity(txId, denominationKzt, true, null));
@@ -199,6 +284,9 @@ public class TransactionService implements CashEventListener {
     @Override
     public synchronized void noteRejected(UUID txId, String reason) {
         TransactionEntity tx = get(txId);
+        if (ACTIVE.contains(tx.getState())) {
+            lastActivity.put(txId, Instant.now());
+        }
         notes.save(new TransactionNoteEntity(txId, null, false, reason));
         record(tx, tx.getState(), "NOTE_REJECTED", Map.of("reason", reason, "totalKzt", tx.getAmountKzt()));
     }
@@ -242,6 +330,9 @@ public class TransactionService implements CashEventListener {
     private void transition(TransactionEntity tx, TxState to, String type, Map<String, Object> payload) {
         TxState from = tx.getState();
         tx.setState(to);
+        if (!ACTIVE.contains(to)) {
+            lastActivity.remove(tx.getId());
+        }
         txs.save(tx);
         record(tx, from, type, payload);
     }

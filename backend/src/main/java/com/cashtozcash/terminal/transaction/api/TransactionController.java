@@ -1,6 +1,7 @@
 package com.cashtozcash.terminal.transaction.api;
 
 import com.cashtozcash.terminal.rate.RateService;
+import com.cashtozcash.terminal.transaction.persistence.TransactionEntity;
 import com.cashtozcash.terminal.transaction.persistence.TransactionEventEntity;
 import com.cashtozcash.terminal.transaction.service.TransactionService;
 import java.io.IOException;
@@ -32,6 +33,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  *   <li>{@code GET /api/tx/{id}/events} — поток событий (SSE)</li>
  *   <li>{@code POST /api/tx/{id}/confirm} — подтвердить: купюры в кассету, отправка ZEC</li>
  *   <li>{@code POST /api/tx/{id}/cancel} — отменить: купюры возвращаются</li>
+ *   <li>{@code POST /api/tx/{id}/touch} — клиент ещё здесь: отложить закрытие по бездействию</li>
  *   <li>{@code GET /api/tx/{id}/timeline} — шаги операции с задержками (для исследования скорости)</li>
  * </ul>
  */
@@ -54,33 +56,43 @@ public class TransactionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TxView create(@RequestBody CreateRequest req) {
-        return TxView.of(service.create(req.address()), rates);
+        return view(service.create(req.address()));
     }
 
     @GetMapping("/active")
     public ResponseEntity<TxView> active() {
-        return service.active().map(t -> ResponseEntity.ok(TxView.of(t, rates))).orElse(ResponseEntity.noContent().build());
+        return service.active().map(t -> ResponseEntity.ok(view(t))).orElse(ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{id}")
     public TxView get(@PathVariable UUID id) {
-        return TxView.of(service.get(id), rates);
+        return view(service.get(id));
     }
 
     @PostMapping("/{id}/confirm")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public TxView confirm(@PathVariable UUID id) {
-        return TxView.of(service.confirm(id), rates);
+        return view(service.confirm(id));
     }
 
     @PostMapping("/{id}/cancel")
     public TxView cancel(@PathVariable UUID id) {
-        return TxView.of(service.cancel(id), rates);
+        return view(service.cancel(id));
+    }
+
+    /** Клиент касается экрана: операция не закроется по бездействию ещё {@code terminal.idle.timeout}. */
+    @PostMapping("/{id}/touch")
+    public TxView touch(@PathVariable UUID id) {
+        return view(service.touch(id));
+    }
+
+    private TxView view(TransactionEntity t) {
+        return TxView.of(t, rates, service.idleSecondsLeft(t), service.idle().warning().toSeconds());
     }
 
     @GetMapping(path = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(@PathVariable UUID id) throws IOException {
-        TxView snapshot = TxView.of(service.get(id), rates);
+        TxView snapshot = view(service.get(id));
         SseEmitter emitter = hub.subscribe(id);
         emitter.send(SseEmitter.event().name("SNAPSHOT").data(snapshot));
         return emitter;

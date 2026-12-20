@@ -3,6 +3,7 @@ package com.cashtozcash.terminal.transaction.service;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
  * terminal.payout.async=false — синхронно (тесты).
  */
 @Configuration
+@EnableConfigurationProperties(IdleProperties.class)
 public class PayoutConfig {
 
     @Bean(name = "payoutExecutor", destroyMethod = "")

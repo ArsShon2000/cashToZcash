@@ -15,6 +15,10 @@ export interface Tx {
   txid: string | null
   explorerUrl: string | null
   error: string | null
+  /** Через сколько секунд бездействия операция закроется сама; null — операция уже не открыта. */
+  idleSecondsLeft: number | null
+  /** За сколько секунд до закрытия спросить «Вы ещё здесь?». */
+  idleWarningSeconds: number
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -44,6 +48,8 @@ export const getActiveTx = async (): Promise<Tx | null> => {
   return res.status === 200 ? res.json() : null
 }
 export const confirmTx = (id: string) => call<Tx>('POST', `/api/tx/${id}/confirm`)
+/** Клиент ещё здесь: отложить закрытие операции по бездействию. */
+export const touchTx = (id: string) => call<Tx>('POST', `/api/tx/${id}/touch`)
 export interface RateInfo {
   kztPerZec: number
   source: string
@@ -65,7 +71,7 @@ export interface TxEvent {
 }
 
 const EVENT_TYPES = ['NOTE_ACCEPTED', 'NOTE_REJECTED', 'LIMIT_EXCEEDED', 'DEVICE_ERROR', 'AMOUNT_MISMATCH',
-  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK']
+  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK', 'IDLE_TIMEOUT']
 
 /** Подписка на события операции (SSE). SNAPSHOT приходит первым и после каждого переподключения. */
 export function subscribeTx(id: string, onSnapshot: (tx: Tx) => void, onEvent: (e: TxEvent) => void): () => void {
