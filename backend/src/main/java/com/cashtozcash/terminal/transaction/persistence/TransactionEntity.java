@@ -43,6 +43,10 @@ public class TransactionEntity {
     @Column(name = "rate_source", length = 40)
     private String rateSource;
 
+    /** Лимит операции на момент начала, ₸ (по балансу кошелька). null — старые операции, лимит из настроек. */
+    @Column(name = "max_amount_kzt")
+    private Integer maxAmountKzt;
+
     @Column(name = "amount_zatoshi")
     private Long amountZatoshi;
 
@@ -87,6 +91,8 @@ public class TransactionEntity {
     public void complete(String txid) { state = TxState.COMPLETED; this.txid = txid; }
     public void fail(String error) { state = TxState.FAILED; this.error = error; }
     public void setState(TxState state) { this.state = state; }
+    public void setMaxAmountKzt(Integer kzt) { maxAmountKzt = kzt; }
+    public Integer getMaxAmountKzt() { return maxAmountKzt; }
 
     public UUID getId() { return id; }
     public TxState getState() { return state; }

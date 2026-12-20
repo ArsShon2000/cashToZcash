@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hand } from 'lucide-react'
-import { getRate, getTx, subscribeTx, touchTx, type Tx } from './api'
+import { getTx, subscribeTx, touchTx, type Tx } from './api'
 import { format } from '../shared/format'
 
 /** Касания экрана сообщаются терминалу не чаще раза в столько миллисекунд. */
@@ -29,12 +29,12 @@ export function IdleGuard({ txId, onSent, onClosed }: {
 
   function apply(tx: Tx) {
     setAmountKzt(tx.amountKzt)
+    setLimit(tx.maxAmountKzt)
     setWarning(tx.idleWarningSeconds)
     setDeadline(tx.idleSecondsLeft == null ? null : Date.now() + tx.idleSecondsLeft * 1000)
   }
 
   useEffect(() => {
-    getRate().then(r => setLimit(r.maxAmountKzt)).catch(() => {})
     const refresh = () => getTx(txId).then(apply).catch(() => {})
     return subscribeTx(txId, apply, e => {
       if (e.type === 'NOTE_ACCEPTED' || e.type === 'NOTE_REJECTED') refresh()

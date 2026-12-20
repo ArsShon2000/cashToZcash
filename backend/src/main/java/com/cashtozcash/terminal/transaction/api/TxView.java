@@ -15,25 +15,26 @@ import java.util.UUID;
 public record TxView(UUID id, TxState state, String address, int amountKzt,
         BigDecimal feePercent, int feeKzt, int netKzt, String amountZec, boolean amountZecFinal,
         BigDecimal kztPerZec, String rateSource, String txid, String explorerUrl, String error, Instant createdAt,
-        Long idleSecondsLeft, long idleWarningSeconds) {
+        Long idleSecondsLeft, long idleWarningSeconds, int maxAmountKzt) {
 
     /**
      * @param idleSecondsLeft через сколько секунд бездействия операция закроется сама; null — уже не открыта
      * @param idleWarningSeconds за сколько секунд до этого киоск спрашивает «Вы ещё здесь?»
+     * @param maxAmountKzt лимит этой операции (по балансу кошелька на момент начала)
      */
-    static TxView of(TransactionEntity t, RateService rates, Long idleSecondsLeft, long idleWarningSeconds) {
+    static TxView of(TransactionEntity t, RateService rates, Long idleSecondsLeft, long idleWarningSeconds, int maxAmountKzt) {
         String explorer = t.getTxid() == null ? null : "https://testnet.zcashexplorer.app/transactions/" + t.getTxid();
         if (t.getAmountZatoshi() != null) {
             int fee = t.getFeeKzt() == null ? 0 : t.getFeeKzt();
             return new TxView(t.getId(), t.getState(), t.getToAddress(), t.getAmountKzt(),
                     t.getFeePercent(), fee, t.getAmountKzt() - fee, RateService.zec(t.getAmountZatoshi()), true,
                     t.getRateKztPerZec(), t.getRateSource(), t.getTxid(), explorer, t.getError(), t.getCreatedAt(),
-                    idleSecondsLeft, idleWarningSeconds);
+                    idleSecondsLeft, idleWarningSeconds, maxAmountKzt);
         }
         Quote q = rates.quote(t.getAmountKzt());
         return new TxView(t.getId(), t.getState(), t.getToAddress(), t.getAmountKzt(),
                 q.feePercent(), q.feeKzt(), q.netKzt(), q.amountZec(), false,
                 q.rate().kztPerZec(), q.rate().source(), t.getTxid(), explorer, t.getError(), t.getCreatedAt(),
-                    idleSecondsLeft, idleWarningSeconds);
+                    idleSecondsLeft, idleWarningSeconds, maxAmountKzt);
     }
 }

@@ -15,7 +15,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
   const [accepted, setAccepted] = useState<number[]>([])
   const [flash, setFlash] = useState<string | null>(null)
   const [deviceError, setDeviceError] = useState<string | null>(null)
-  const [limit, setLimit] = useState<number | null>(null)
+  const limit = tx.maxAmountKzt
   const [fee, setFee] = useState<number | null>(null)
   const [overLimit, setOverLimit] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -23,7 +23,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
   const flashTimer = useRef<number>()
 
   useEffect(() => {
-    getRate().then(r => { setLimit(r.maxAmountKzt); setFee(r.feePercent) }).catch(() => {})
+    getRate().then(r => setFee(r.feePercent)).catch(() => {})
     return subscribeTx(tx.id,
       snap => { setAmountKzt(snap.amountKzt); setQuote(snap.amountZec) },
       e => {
@@ -86,7 +86,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
 
       {flash && <p className="kiosk-warn" role="status">{flash}</p>}
       {overLimit && <p className="kiosk-error" role="alert">
-        Превышен лимит {limit ? format(limit) : ''} ₸ за одну операцию. Верните купюры и внесите меньше.
+        Превышен лимит {format(limit)} ₸ за одну операцию. Верните купюры и внесите меньше.
       </p>}
       {deviceError && <p className="kiosk-error" role="alert">
         <AlertTriangle size={16}/> {capitalize(deviceError)}. Нажмите «Вернуть купюры».
@@ -115,7 +115,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
           <p className="kiosk-slot-title">Купюроприёмник ниже экрана</p>
           <p className="kiosk-slot-sub">
             {denominations.map(format).join(' · ')} ₸
-            {limit && <><br/>до {format(limit)} ₸ за операцию</>}
+            <br/>до {format(limit)} ₸ за операцию
           </p>
         </section>}
   </div>

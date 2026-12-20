@@ -66,14 +66,16 @@ public class TransactionService implements CashEventListener {
     private final Executor payoutExecutor;
     private final ObjectMapper mapper;
     private final IdleProperties idle;
+    private final PayoutCapacity capacity;
     /** Последнее действие клиента по открытой операции. После перезапуска — время последнего изменения операции. */
     private final Map<UUID, Instant> lastActivity = new ConcurrentHashMap<>();
 
     public TransactionService(TransactionRepository txs, TransactionNoteRepository notes,
             TransactionEventRepository events, CashAcceptor cash, ZcashWallet wallet, RateService rates,
             ApplicationEventPublisher publisher, @Qualifier("payoutExecutor") Executor payoutExecutor,
-            ObjectMapper mapper, IdleProperties idle) {
+            ObjectMapper mapper, IdleProperties idle, PayoutCapacity capacity) {
         this.idle = idle;
+        this.capacity = capacity;
         this.txs = txs;
         this.notes = notes;
         this.events = events;
@@ -96,7 +98,13 @@ public class TransactionService implements CashEventListener {
         if (txs.existsByStateIn(ACTIVE)) {
             throw ApiException.conflict("Терминал занят: предыдущая операция ещё не завершена");
         }
-        TransactionEntity tx = txs.save(new TransactionEntity(UUID.randomUUID(), a));
+        PayoutCapacity.Status can = capacity.status();
+        if (!can.accepting()) {
+            throw ApiException.conflict("Терминал временно не принимает наличные: " + can.reason());
+        }
+        TransactionEntity entity = new TransactionEntity(UUID.randomUUID(), a);
+        entity.setMaxAmountKzt(can.maxAmountKzt());
+        TransactionEntity tx = txs.save(entity);
         record(tx, null, "CREATED", Map.of("address", a));
         try {
             cash.startCashIn(tx.getId(), this);
@@ -105,7 +113,7 @@ public class TransactionService implements CashEventListener {
             throw e;
         }
         lastActivity.put(tx.getId(), Instant.now());
-        transition(tx, ACCEPTING, "CASH_IN_STARTED", Map.of("maxAmountKzt", rates.maxAmountKzt()));
+        transition(tx, ACCEPTING, "CASH_IN_STARTED", Map.of("maxAmountKzt", limit(tx)));
         return tx;
     }
 
@@ -127,8 +135,13 @@ public class TransactionService implements CashEventListener {
         if (tx.getAmountKzt() <= 0) {
             throw ApiException.conflict("Не внесено ни одной купюры");
         }
-        if (tx.getAmountKzt() > rates.maxAmountKzt()) {
-            throw ApiException.conflict("Превышен лимит " + rates.maxAmountKzt() + " ₸ — верните купюры");
+        if (tx.getAmountKzt() > limit(tx)) {
+            throw ApiException.conflict("Превышен лимит " + limit(tx) + " ₸ — верните купюры");
+        }
+        if (!capacity.canPay(rates.quote(tx.getAmountKzt()))) {
+            // Проверяем до CashInEnd: купюры ещё в накопителе, клиент может их забрать.
+            record(tx, ACCEPTING, "INSUFFICIENT_FUNDS", Map.of("amountKzt", tx.getAmountKzt()));
+            throw ApiException.conflict("Терминал не может выплатить ZEC за эту сумму. Нажмите «Вернуть купюры».");
         }
         int deposited;
         try {
@@ -225,7 +238,8 @@ public class TransactionService implements CashEventListener {
             return;
         }
         int amount = tx.getAmountKzt();
-        String action = amount <= 0 ? "CANCEL" : amount > rates.maxAmountKzt() ? "RETURN" : "SEND";
+        String action = amount <= 0 ? "CANCEL"
+                : amount > limit(tx) || !capacity.canPay(rates.quote(amount)) ? "RETURN" : "SEND";
         long idleSeconds = Duration.between(lastActivityOf(tx), now).toSeconds();
         log.info("operation {} idle for {} s, amount {} ₸ → {}", id, idleSeconds, amount, action);
         record(tx, tx.getState(), "IDLE_TIMEOUT", Map.of("action", action, "idleSeconds", idleSeconds, "amountKzt", amount));
@@ -240,6 +254,11 @@ public class TransactionService implements CashEventListener {
             log.warn("idle {} of {} failed: {}", action, id, e.getMessage());
             lastActivity.put(id, now);
         }
+    }
+
+    /** Лимит операции: зафиксированный при её начале, для старых операций — из настроек. */
+    public int limit(TransactionEntity tx) {
+        return tx.getMaxAmountKzt() == null ? rates.maxAmountKzt() : tx.getMaxAmountKzt();
     }
 
     private Instant idleDeadline(TransactionEntity tx) {
@@ -276,8 +295,8 @@ public class TransactionService implements CashEventListener {
         p.put("quoteZec", q.amountZec());
         p.put("feeKzt", q.feeKzt());
         record(tx, ACCEPTING, "NOTE_ACCEPTED", p);
-        if (tx.getAmountKzt() > rates.maxAmountKzt()) {
-            record(tx, ACCEPTING, "LIMIT_EXCEEDED", Map.of("maxAmountKzt", rates.maxAmountKzt(), "totalKzt", tx.getAmountKzt()));
+        if (tx.getAmountKzt() > limit(tx)) {
+            record(tx, ACCEPTING, "LIMIT_EXCEEDED", Map.of("maxAmountKzt", limit(tx), "totalKzt", tx.getAmountKzt()));
         }
     }
 
@@ -309,6 +328,7 @@ public class TransactionService implements CashEventListener {
         record(tx, CASH_COMMITTED, "SENDING", Map.of("amountZec", RateService.zec(tx.getAmountZatoshi())));
         try {
             String txid = wallet.send(tx.getToAddress(), tx.getAmountZatoshi(), "Cash->ZEC " + id.toString().substring(0, 8));
+            capacity.invalidate();
             tx.complete(txid);
             txs.save(tx);
             record(tx, SENDING, "DONE", Map.of("txid", txid,
