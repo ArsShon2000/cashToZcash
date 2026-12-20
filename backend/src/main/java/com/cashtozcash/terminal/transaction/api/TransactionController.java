@@ -87,7 +87,7 @@ public class TransactionController {
     }
 
     private TxView view(TransactionEntity t) {
-        return TxView.of(t, rates, service.idleSecondsLeft(t), service.idle().warning().toSeconds());
+        return TxView.of(t, rates, service.idleSecondsLeft(t), service.idle().warning().toSeconds(), service.limit(t));
     }
 
     @GetMapping(path = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

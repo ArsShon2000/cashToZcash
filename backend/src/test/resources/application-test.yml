@@ -16,6 +16,7 @@ spring:
 terminal:
   payout:
     async: false
+    balance-cache: 0s      # тесты меняют баланс mock-кошелька на ходу
   idle:
     timeout: 120s
     check: 1h             # тесты вызывают closeIdle сами
@@ -23,3 +24,4 @@ terminal:
     source: fixed
     kzt-per-zec: 150000
     fee-percent: 3
+    max-amount-kzt: 50000   # тесты на лимит рассчитаны на 50 000 ₸

@@ -34,7 +34,7 @@ terminal:
     source: live          # live — рыночный курс (CoinGecko, запасной Binance×Нацбанк); fixed — только kzt-per-zec
     kzt-per-zec: 300000   # фиксированный курс: в режиме fixed и когда нет интернета
     fee-percent: 3        # комиссия терминала, % от внесённой суммы
-    max-amount-kzt: 50000 # лимит одной операции
+    max-amount-kzt: 100000 # лимит одной операции (меньше, если в кошельке не хватает ZEC)
     refresh: 60s
     max-age: 30m
   payout:

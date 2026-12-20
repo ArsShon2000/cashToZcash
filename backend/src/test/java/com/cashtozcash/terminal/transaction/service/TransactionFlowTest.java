@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -195,6 +196,62 @@ class TransactionFlowTest {
 
         service.cancel(id);
         assertThat(service.idleSecondsLeft(service.get(id))).isNull();
+    }
+
+    // ------------------------------------------------------------------ баланс кошелька (курс 150 000 ₸, комиссия 3 %)
+
+    @Test
+    void lowBalanceLowersTheLimit() {
+        // 0,1005 ZEC − резерв 0,0005 = 0,1 ZEC ≈ 15 000 ₸; −2 % запас на курс, +3 % комиссия → 15 000 ₸
+        doReturn(10_050_000L).when(wallet).spendableBalanceZatoshi();
+        UUID id = service.create(UA).getId();
+        assertThat(service.get(id).getMaxAmountKzt()).isEqualTo(15000);
+
+        cash.insert(id, 10000);
+        assertThat(types(id)).doesNotContain("LIMIT_EXCEEDED");
+        cash.insert(id, 10000);
+        assertThat(types(id)).contains("LIMIT_EXCEEDED");
+        assertThatThrownBy(() -> service.confirm(id)).isInstanceOf(ApiException.class).hasMessageContaining("15000");
+    }
+
+    @Test
+    void emptyWalletRefusesToStart() {
+        doReturn(0L).when(wallet).spendableBalanceZatoshi();
+        assertThatThrownBy(() -> service.create(UA)).isInstanceOf(ApiException.class)
+                .hasMessageContaining("не принимает").hasMessageContaining("закончились");
+        assertThat(service.active()).isEmpty();
+    }
+
+    @Test
+    void syncingWalletRefusesToStart() {
+        doThrow(new WalletNotReadyException("catching up")).when(wallet).spendableBalanceZatoshi();
+        assertThatThrownBy(() -> service.create(UA)).isInstanceOf(ApiException.class)
+                .hasMessageContaining("синхронизируется");
+    }
+
+    @Test
+    void balanceDropBeforeConfirmKeepsNotesInEscrow() {
+        UUID id = service.create(UA).getId();
+        cash.insert(id, 5000);
+        doReturn(0L).when(wallet).spendableBalanceZatoshi();
+
+        assertThatThrownBy(() -> service.confirm(id)).isInstanceOf(ApiException.class).hasMessageContaining("Вернуть купюры");
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ACCEPTING);   // CashInEnd не было
+        assertThat(types(id)).contains("INSUFFICIENT_FUNDS");
+        verify(wallet, never()).send(anyString(), anyLong(), anyString());
+        assertThat(service.cancel(id).getState()).isEqualTo(TxState.ROLLED_BACK);
+    }
+
+    @Test
+    void idleWithNotesReturnsThemWhenWalletCannotPay() {
+        UUID id = service.create(UA).getId();
+        cash.insert(id, 5000);
+        doReturn(0L).when(wallet).spendableBalanceZatoshi();
+
+        service.closeIdle(Instant.now().plusSeconds(125));
+
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ROLLED_BACK);
+        assertThat(payload(id, "IDLE_TIMEOUT")).contains("\"action\":\"RETURN\"");
     }
 
     private String payload(UUID id, String type) {

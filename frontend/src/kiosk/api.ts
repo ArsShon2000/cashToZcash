@@ -19,6 +19,8 @@ export interface Tx {
   idleSecondsLeft: number | null
   /** За сколько секунд до закрытия спросить «Вы ещё здесь?». */
   idleWarningSeconds: number
+  /** Лимит этой операции, ₸: меньшее из лимита терминала и того, на что хватает кошелька. */
+  maxAmountKzt: number
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -56,7 +58,12 @@ export interface RateInfo {
   updatedAt: string | null
   fixed: boolean
   feePercent: number
+  /** Лимит следующей операции с учётом баланса кошелька. */
   maxAmountKzt: number
+  configMaxAmountKzt: number
+  /** false — терминал сейчас не принимает наличные (кошелёк пуст или синхронизируется), причина в reason. */
+  accepting: boolean
+  reason: string | null
 }
 export const getRate = () => call<RateInfo>('GET', '/api/rate')
 
@@ -71,7 +78,7 @@ export interface TxEvent {
 }
 
 const EVENT_TYPES = ['NOTE_ACCEPTED', 'NOTE_REJECTED', 'LIMIT_EXCEEDED', 'DEVICE_ERROR', 'AMOUNT_MISMATCH',
-  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK', 'IDLE_TIMEOUT']
+  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK', 'IDLE_TIMEOUT', 'INSUFFICIENT_FUNDS']
 
 /** Подписка на события операции (SSE). SNAPSHOT приходит первым и после каждого переподключения. */
 export function subscribeTx(id: string, onSnapshot: (tx: Tx) => void, onEvent: (e: TxEvent) => void): () => void {

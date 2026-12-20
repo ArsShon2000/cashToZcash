@@ -20,7 +20,7 @@ public record RateProperties(
         @DefaultValue("live") String source,
         BigDecimal kztPerZec,
         @DefaultValue("3") BigDecimal feePercent,
-        @DefaultValue("50000") int maxAmountKzt,
+        @DefaultValue("100000") int maxAmountKzt,
         @DefaultValue("60s") Duration refresh,
         @DefaultValue("30m") Duration maxAge) {
 }
