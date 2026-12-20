@@ -17,6 +17,9 @@ terminal:
   payout:
     async: false
     balance-cache: 0s      # тесты меняют баланс mock-кошелька на ходу
+  chain:
+    check: 1h             # тесты вызывают ConfirmationWatcher.check() сами
+    mock-delay: 0s
   idle:
     timeout: 120s
     check: 1h             # тесты вызывают closeIdle сами

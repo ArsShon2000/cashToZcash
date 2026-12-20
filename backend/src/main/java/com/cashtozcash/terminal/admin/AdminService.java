@@ -64,7 +64,8 @@ public class AdminService {
     public record Problems(long count, long cashKeptKzt) {}
 
     public record Row(UUID id, TxState state, Instant createdAt, Instant updatedAt, String address, int amountKzt,
-            Integer feeKzt, String amountZec, String rateSource, String txid, String explorerUrl, String error) {
+            Integer feeKzt, String amountZec, String rateSource, String txid, String explorerUrl, String error,
+            Integer minedHeight, Instant minedAt) {
 
         static Row of(TransactionEntity t) {
             return new Row(t.getId(), t.getState(), t.getCreatedAt(), t.getUpdatedAt(), t.getToAddress(),
@@ -72,7 +73,7 @@ public class AdminService {
                     t.getAmountZatoshi() == null ? null : RateService.zec(t.getAmountZatoshi()), t.getRateSource(),
                     t.getTxid(),
                     t.getTxid() == null ? null : "https://testnet.zcashexplorer.app/transactions/" + t.getTxid(),
-                    t.getError());
+                    t.getError(), t.getMinedHeight(), t.getMinedAt());
         }
     }
 

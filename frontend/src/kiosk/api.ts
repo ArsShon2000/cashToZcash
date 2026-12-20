@@ -21,6 +21,9 @@ export interface Tx {
   idleWarningSeconds: number
   /** Лимит этой операции, ₸: меньшее из лимита терминала и того, на что хватает кошелька. */
   maxAmountKzt: number
+  /** Блок, в который вошла транзакция; null — ещё не вошла. */
+  minedHeight: number | null
+  minedAt: string | null
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -78,7 +81,7 @@ export interface TxEvent {
 }
 
 const EVENT_TYPES = ['NOTE_ACCEPTED', 'NOTE_REJECTED', 'LIMIT_EXCEEDED', 'DEVICE_ERROR', 'AMOUNT_MISMATCH',
-  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK', 'IDLE_TIMEOUT', 'INSUFFICIENT_FUNDS']
+  'CASH_COMMITTED', 'SENDING', 'DONE', 'ERROR', 'ROLLED_BACK', 'IDLE_TIMEOUT', 'INSUFFICIENT_FUNDS', 'MINED']
 
 /** Подписка на события операции (SSE). SNAPSHOT приходит первым и после каждого переподключения. */
 export function subscribeTx(id: string, onSnapshot: (tx: Tx) => void, onEvent: (e: TxEvent) => void): () => void {

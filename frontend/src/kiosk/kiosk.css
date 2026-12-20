@@ -126,3 +126,10 @@ body:has(.kiosk) { background: #e9ece6; }
 .kiosk-idle-card p { margin: 0 0 16px; color: #4a5c5d; font-weight: 500; font-size: 17px; }
 .kiosk-idle-count { color: #182728; font-variant-numeric: tabular-nums; font-size: 20px; }
 .kiosk-idle-card button { width: 100%; flex: none; }
+
+/* Ход перевода на экране результата */
+.kiosk-progress { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; font-size: 16px; }
+.kiosk-progress li { display: flex; align-items: center; gap: 8px; }
+.kiosk-progress li.ok { color: #186449; }
+.kiosk-progress li.wait { color: #4a5c5d; font-variant-numeric: tabular-nums; }
+.kiosk-progress small { color: #7b8b8c; font-weight: 500; }
