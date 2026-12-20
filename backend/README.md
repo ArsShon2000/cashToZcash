@@ -118,9 +118,10 @@ CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
 | `POST /api/tx {"address":"utest1…"}` | проверить адрес, открыть приём купюр (одна операция за раз) |
 | `GET /api/tx/active` | открытая операция или 204 — киоск восстанавливает её после перезагрузки |
 | `GET /api/tx/{id}` | состояние: внесено ₸, сколько ZEC, txid |
-| `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK` |
+| `GET /api/tx/{id}/events` | SSE: `NOTE_ACCEPTED`, `NOTE_REJECTED`, `LIMIT_EXCEEDED`, `DEVICE_ERROR`, `CASH_COMMITTED`, `SENDING`, `DONE`, `ERROR`, `ROLLED_BACK`, `IDLE_TIMEOUT` |
 | `POST /api/tx/{id}/confirm` | `CashInEnd` → курс фиксируется → выдача ZEC (в фоне) |
 | `POST /api/tx/{id}/cancel` | `CashInRollback`, купюры возвращаются |
+| `POST /api/tx/{id}/touch` | клиент ещё здесь: отложить закрытие по бездействию |
 | `GET /api/tx/{id}/timeline` | шаги с задержками в мс — для исследования скорости |
 | `GET /api/rate` | курс и лимит |
 
@@ -140,6 +141,39 @@ CREATED → ACCEPTING → CASH_COMMITTED → SENDING → COMPLETED
 Расчёт: `комиссия = round(KZT × 3 %)`, `к выдаче = ⌊(KZT − комиссия) × 10⁸ / курс⌋` zatoshi (вниз).
 Курс и комиссия фиксируются в операции при подтверждении (`rate_kzt_per_zec`, `rate_source`, `fee_percent`, `fee_kzt`).
 Комиссию сети Zcash (ZIP 317, ~0,0001 ZEC) платит кошелёк терминала сверху — клиент получает ровно показанную сумму.
+
+### Таймаут бездействия (`terminal.idle.*`)
+
+Если клиент ничего не делает `timeout` (2 мин), операция закрывается сама: без купюр — отменяется,
+с купюрами — подтверждается и ZEC уходят на введённый адрес, сверх лимита — купюры возвращаются.
+Купюры и касания экрана (`/touch`) продлевают время; за `warning` (30 с) киоск спрашивает «Вы ещё здесь?».
+
+## API админки (только чтение)
+
+| Запрос | Что делает |
+|---|---|
+| `GET /api/admin/summary` | всё сразу: кошелёк, кассета, счётчики операций, проблемные |
+| `GET /api/admin/tx?state=COMPLETED&state=FAILED&limit=50` | последние операции, новые сверху; без `state` — все |
+| `GET /api/admin/problems` | неудачные (`FAILED`): наличные в кассете, ZEC клиенту не ушли — разбирает оператор |
+| `GET /api/admin/wallet` | баланс кошелька: `ready`, `spendableZec`; если zallet не отвечает — `ready:false` и `error` |
+| `GET /api/admin/cassette` | сколько денег в кассете: всего и по номиналам |
+
+Кассета считается по принятым купюрам операций после `CashInEnd` (`CASH_COMMITTED`, `SENDING`, `COMPLETED`, `FAILED`) за всё время —
+инкассации пока нет. Входа тоже пока нет: бэкенд слушает только `127.0.0.1`.
+
+Пример `GET /api/admin/summary`:
+
+```json
+{
+  "wallet":     { "ready": true, "spendableZatoshi": 12500000, "spendableZec": "0.125", "error": null },
+  "cassette":   { "totalKzt": 8000, "notesCount": 3,
+                  "notes": [ { "denominationKzt": 1000, "count": 1, "sumKzt": 1000 }, … ] },
+  "operations": { "total": 3, "completed": 1, "failed": 1, "cancelled": 1, "open": 0, "inProgress": 0,
+                  "cashInKzt": 8000, "feeKzt": 180, "sentZec": "0.01874" },
+  "problems":   { "count": 1, "cashKeptKzt": 2000 },
+  "at": "2026-12-20T07:00:00Z"
+}
+```
 
 В режиме mock купюры вставляются через `POST /api/dev/cash/{id}/insert {"denomination":5000}` (`/fake`, `/jam`),
 в режиме cim — на пульте `/panel`.

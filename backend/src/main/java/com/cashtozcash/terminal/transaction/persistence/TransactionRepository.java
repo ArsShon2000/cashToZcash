@@ -3,8 +3,10 @@ package com.cashtozcash.terminal.transaction.persistence;
 import com.cashtozcash.terminal.transaction.domain.TxState;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +27,14 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     boolean existsByStateIn(Collection<TxState> states);
 
     Optional<TransactionEntity> findFirstByStateInOrderByCreatedAtDesc(Collection<TxState> states);
+
+    /** Последние операции (для админки). */
+    List<TransactionEntity> findAllByOrderByCreatedAtDesc(Pageable page);
+
+    List<TransactionEntity> findByStateInOrderByCreatedAtDesc(Collection<TxState> states, Pageable page);
+
+    /** Число операций и сумма внесённого по состояниям: [state, count, sumKzt, sumFeeKzt, sumZatoshi]. */
+    @Query("select t.state, count(t), coalesce(sum(t.amountKzt), 0), coalesce(sum(t.feeKzt), 0), coalesce(sum(t.amountZatoshi), 0)"
+            + " from TransactionEntity t group by t.state")
+    List<Object[]> statsByState();
 }
