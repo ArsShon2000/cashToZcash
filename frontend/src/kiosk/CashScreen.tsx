@@ -105,7 +105,7 @@ export function CashScreen({ tx, onDone, onCancelled }: {
 
     {local
       ? <section className="kiosk-right kiosk-pult-side">
-          <p className="kiosk-pult-title">Демо: купюроприёмник (пульт Арса)</p>
+          <p className="kiosk-pult-title">Демо: купюроприёмник</p>
           <iframe className="kiosk-pult" src="/panel" title="Пульт купюроприёмника"/>
         </section>
       : <section className="kiosk-right kiosk-slot-side">
