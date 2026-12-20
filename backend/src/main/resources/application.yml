@@ -39,6 +39,10 @@ terminal:
     max-age: 30m
   payout:
     async: true           # выдача ZEC в отдельном потоке; в тестах false
+  idle:
+    timeout: 120s         # клиент ушёл: через столько после последнего действия операция закрывается сама
+    warning: 30s          # за столько до закрытия киоск спрашивает «Вы ещё здесь?»
+    check: 5s
 
 management:
   endpoint:

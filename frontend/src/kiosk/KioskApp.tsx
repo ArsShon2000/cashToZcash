@@ -4,6 +4,7 @@ import { AddressScreen } from './AddressScreen'
 import { CashScreen } from './CashScreen'
 import { ReviewScreen } from './ReviewScreen'
 import { ResultScreen } from './ResultScreen'
+import { IdleGuard } from './IdleGuard'
 import { getActiveTx, type Tx } from './api'
 import './kiosk.css'
 
@@ -42,5 +43,9 @@ export function KioskApp() {
       onCancelled={toStart}/>}
 
     {step.name === 'result' && <ResultScreen tx={step.tx} onFinish={toStart}/>}
+
+    {(step.name === 'cash' || step.name === 'review') && <IdleGuard key={step.tx.id} txId={step.tx.id}
+      onSent={tx => setStep({ name: 'result', tx })}
+      onClosed={toStart}/>}
   </main>
 }

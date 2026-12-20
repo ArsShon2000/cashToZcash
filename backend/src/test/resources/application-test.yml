@@ -16,6 +16,9 @@ spring:
 terminal:
   payout:
     async: false
+  idle:
+    timeout: 120s
+    check: 1h             # тесты вызывают closeIdle сами
   rate:
     source: fixed
     kzt-per-zec: 150000

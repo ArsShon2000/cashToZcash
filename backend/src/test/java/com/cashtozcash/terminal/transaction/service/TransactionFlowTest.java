@@ -19,6 +19,7 @@ import com.cashtozcash.terminal.transaction.persistence.TransactionEventEntity;
 import com.cashtozcash.terminal.transaction.persistence.TransactionRepository;
 import com.cashtozcash.terminal.wallet.WalletNotReadyException;
 import com.cashtozcash.terminal.wallet.ZcashWallet;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -131,6 +132,73 @@ class TransactionFlowTest {
         assertThat(t.getError()).contains("синхронизируется");
         assertThat(t.getAmountKzt()).isEqualTo(2000);
         assertThat(types(id)).endsWith("SENDING", "ERROR");
+    }
+
+    // ------------------------------------------------------------------ таймаут бездействия (terminal.idle.timeout = 120 с)
+
+    @Test
+    void idleWithoutNotesCancels() {
+        UUID id = service.create(UA).getId();
+
+        service.closeIdle(Instant.now().plusSeconds(100));
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ACCEPTING);
+
+        service.closeIdle(Instant.now().plusSeconds(125));
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ROLLED_BACK);
+        assertThat(types(id)).endsWith("IDLE_TIMEOUT", "ROLLED_BACK");
+        assertThat(payload(id, "IDLE_TIMEOUT")).contains("\"action\":\"CANCEL\"");
+        verify(wallet, never()).send(anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void idleWithNotesSendsZecToTheEnteredAddress() {
+        UUID id = service.create(UA).getId();
+        cash.insert(id, 5000);
+
+        service.closeIdle(Instant.now().plusSeconds(125));
+
+        TransactionEntity t = service.get(id);
+        assertThat(t.getState()).isEqualTo(TxState.COMPLETED);
+        assertThat(t.getAmountKzt()).isEqualTo(5000);
+        verify(wallet, times(1)).send(eq(UA), anyLong(), anyString());
+        assertThat(types(id)).endsWith("IDLE_TIMEOUT", "CASH_COMMITTED", "SENDING", "DONE");
+        assertThat(payload(id, "IDLE_TIMEOUT")).contains("\"action\":\"SEND\"");
+    }
+
+    @Test
+    void idleOverLimitReturnsNotes() {
+        UUID id = service.create(UA).getId();
+        for (int i = 0; i < 6; i++) {
+            cash.insert(id, 10000);
+        }
+
+        service.closeIdle(Instant.now().plusSeconds(125));
+
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ROLLED_BACK);
+        assertThat(payload(id, "IDLE_TIMEOUT")).contains("\"action\":\"RETURN\"");
+        verify(wallet, never()).send(anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void touchAndNotesPostponeClosing() {
+        UUID id = service.create(UA).getId();
+        assertThat(service.idleSecondsLeft(service.get(id))).isBetween(115L, 120L);
+
+        service.touch(id);
+        service.closeIdle(Instant.now().plusSeconds(100));
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ACCEPTING);
+
+        cash.insert(id, 1000);
+        service.closeIdle(Instant.now().plusSeconds(100));
+        assertThat(service.get(id).getState()).isEqualTo(TxState.ACCEPTING);
+        assertThat(types(id)).doesNotContain("IDLE_TIMEOUT");
+
+        service.cancel(id);
+        assertThat(service.idleSecondsLeft(service.get(id))).isNull();
+    }
+
+    private String payload(UUID id, String type) {
+        return service.events(id).stream().filter(e -> e.getType().equals(type)).findFirst().orElseThrow().getPayload();
     }
 
     private List<String> types(UUID id) {
